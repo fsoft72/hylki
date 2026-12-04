@@ -62,6 +62,7 @@ impl AppModel {
     pub(super) fn on_reader_select(&mut self, msg: AppMsg, sender: ComponentSender<Self>) {
         match msg {
             AppMsg::OpenedByKey { already_open } => {
+                self.set_phone_page(true);
                 // A draft selected opens in the reader's editor, at once or
                 // once its bytes come: o and Enter take the keyboard there.
                 self.draft_keeps_list = None;
@@ -175,6 +176,8 @@ impl AppModel {
                 // shown, Contacts' included.
                 if self.showing_contacts {
                     self.contacts_page.emit(ContactsPageInput::FocusSearch);
+                } else if self.open_module_search() {
+                    // The gallery's or the calendar's own.
                 } else if self.reader_has_focus() && self.current.is_some() {
                     self.message_view.emit(MessageViewInput::OpenFind);
                 } else {

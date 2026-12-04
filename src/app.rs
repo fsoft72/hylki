@@ -20,6 +20,7 @@ relm4::new_stateless_action!(AboutAction, WindowActionGroup, "about");
 relm4::new_stateless_action!(ShortcutsAction, WindowActionGroup, "shortcuts");
 relm4::new_stateless_action!(PrintAction, WindowActionGroup, "print");
 relm4::new_stateless_action!(PrintPreviewAction, WindowActionGroup, "print-preview");
+relm4::new_stateless_action!(OpenFileAction, WindowActionGroup, "open-message-file");
 /// Store a setting the user changed and save the settings, if it really
 /// changed; says whether it did, so the caller can apply it.
 macro_rules! pref {
@@ -35,6 +36,7 @@ macro_rules! pref {
 }
 
 mod about;
+mod account_rail;
 mod accounts;
 mod actions;
 mod assistant;
@@ -47,6 +49,7 @@ mod compose_host;
 mod compose_init;
 mod compose_open;
 mod consts;
+mod calendar;
 mod contacts;
 mod conversation;
 mod counts;
@@ -54,6 +57,7 @@ mod demo;
 mod diagnostics;
 mod draft_copies;
 mod drafts;
+mod empty_count;
 mod events_bodies;
 mod events_folders;
 mod events_messages;
@@ -63,6 +67,7 @@ mod filter_run;
 mod filters;
 mod flags;
 mod focus;
+mod focus_title;
 mod folder_menu;
 mod folders;
 mod gallery;
@@ -78,6 +83,7 @@ mod list_names;
 mod list_sort;
 mod mail_split;
 mod merge_send;
+mod message_files;
 mod model;
 mod model_new;
 mod move_tag;
@@ -88,7 +94,9 @@ mod outbox;
 mod outgoing;
 mod palette;
 mod pending;
+mod phone;
 mod picker;
+mod plain_text;
 mod popout;
 mod prefill;
 mod prefs_compose;
@@ -105,6 +113,7 @@ mod receipts_returned;
 mod release_notes;
 mod removal;
 mod router;
+mod save_file;
 mod search;
 mod selection;
 mod send;
@@ -132,10 +141,12 @@ mod types;
 mod undo;
 mod unified;
 mod unified_starred;
+mod view_counts;
 mod unsubscribe;
 mod uri_queue;
 mod view_flags;
 mod window;
+mod worker_stop;
 mod workers;
 
 pub(crate) use accounts::finish_keyring_writes;
@@ -217,8 +228,11 @@ impl SimpleComponent for AppModel {
                     set_vexpand: true,
                     set_collapsed: true,
                     set_show_sidebar: false,
-                    set_min_sidebar_width: 280.0,
-                    set_max_sidebar_width: 280.0,
+                    // Pixels, as the account rail's strip is (see
+                    // `AppModel::sidebar_width`).
+                    set_sidebar_width_unit: adw::LengthUnit::Px,
+                    set_min_sidebar_width: 256.0,
+                    set_max_sidebar_width: 256.0,
                     // No edge-swipe to open: it would fight the message
                     // list's own swipe actions.
                     set_enable_show_gesture: false,
@@ -227,17 +241,17 @@ impl SimpleComponent for AppModel {
                     set_sidebar = &adw::ToolbarView {
                         // Laid out like the expanded sidebar's header: Refresh
                         // top-left, the title centred, the menu top-right.
+                        #[name = "peek_header"]
                         add_top_bar = &adw::HeaderBar {
                             add_css_class: "flat",
                             set_show_start_title_buttons: false,
                             set_show_end_title_buttons: false,
-                            #[wrap(Some)]
-                            set_title_widget = &gtk::Label {
-                                set_label: crate::APP_NAME,
-                                add_css_class: "app-title",
-                            },
+                            set_title_widget: Some(&model.peek_title),
+                            // Moved over the strip with the account rail
+                            // (see `arrange_peek_header`).
+                            #[name = "peek_refresh"]
                             pack_start = &gtk::Button {
-                                set_tooltip_text: Some(i18n("Refresh or long-press for Status Bar").as_str()),
+                                set_tooltip_text: Some(i18n("Refresh, or long-press for the status bar").as_str()),
                                 add_css_class: "flat",
                                 set_valign: gtk::Align::Center,
                                 set_child: Some(&model.peek_refresh_stack),
@@ -249,6 +263,7 @@ impl SimpleComponent for AppModel {
                                     },
                                 },
                             },
+                            #[name = "peek_menu"]
                             pack_end = &gtk::MenuButton {
                                 // Hylki's own copy of the three bars: an icon of
                                 // the GNOME name from a theme or another program
@@ -267,23 +282,19 @@ impl SimpleComponent for AppModel {
                     #[name = "sidebar_split"]
                     set_content = &adw::OverlaySplitView {
                     set_vexpand: true,
-                    set_max_sidebar_width: 280.0,
-                    // Low enough (with the panes' own minimums) that the whole
-                    // window fits half of a 1920px screen — see READER_MIN_WIDTH.
-                    set_min_sidebar_width: 180.0,
-                    set_sidebar_width_fraction: 0.2,
+                    // Pixels: the collapsed sidebar is exactly the strip's
+                    // width at any text size. One width, whatever the
+                    // window's (see `sidebar_width`).
+                    set_sidebar_width_unit: adw::LengthUnit::Px,
+                    set_min_sidebar_width: 256.0,
+                    set_max_sidebar_width: 256.0,
 
                     #[wrap(Some)]
                     set_sidebar = &adw::ToolbarView {
                         #[name = "sidebar_header"]
                         add_top_bar = &adw::HeaderBar {
                             add_css_class: "flat",
-                            #[wrap(Some)]
-                            #[name = "app_title"]
-                            set_title_widget = &gtk::Label {
-                                set_label: crate::APP_NAME,
-                                add_css_class: "app-title",
-                            },
+                            set_title_widget: Some(&model.sidebar_title),
                             pack_start: &model.sidebar_refresh,
                             #[name = "sidebar_menu"]
                             pack_end = &gtk::MenuButton {
@@ -297,12 +308,41 @@ impl SimpleComponent for AppModel {
                         set_content = model.sidebar.widget(),
                     },
 
+                    // The calendar's day panel (#715) on the right of
+                    // whatever shows, never over the calendar itself. Docked
+                    // where the panes keep their floors beside it; in a
+                    // narrower window it floats over them, as the sidebar's
+                    // peek does over the rail, rather than push the window
+                    // into the phone layout.
                     #[wrap(Some)]
-                    set_content = &gtk::Box {
-                    set_orientation: gtk::Orientation::Horizontal,
+                    #[name = "day_split"]
+                    set_content = &adw::OverlaySplitView {
+                    add_css_class: "day-panel-split",
+                    set_sidebar_position: gtk::PackType::End,
+                    // Shown and hidden only by the model, never by the
+                    // split folding or unfolding.
+                    set_pin_sidebar: true,
+                    set_enable_show_gesture: false,
+                    // As wide as the panel asks to be: its edge sets that.
+                    set_min_sidebar_width: 0.0,
+                    set_max_sidebar_width: 0.0,
+                    set_sidebar_width_fraction: 0.0,
+                    set_sidebar: Some(&day_panel),
+                    #[watch]
+                    set_collapsed: model.day_panel_float,
+                    #[watch]
+                    set_show_sidebar: model.day_panel_shown(),
+                    // A click beside the floating panel, Escape or a swipe
+                    // puts it away.
+                    connect_show_sidebar_notify[sender] => move |split| {
+                        if !split.shows_sidebar() {
+                            sender.input(AppMsg::DayPanelDismissed);
+                        }
+                    },
 
+                    #[wrap(Some)]
                     #[name = "content_stack"]
-                    gtk::Stack {
+                    set_content = &gtk::Stack {
                         set_hexpand: true,
                         // Only the page on show asks for width: the
                         // gallery's columns would hold the window wide
@@ -315,6 +355,8 @@ impl SimpleComponent for AppModel {
                             "gallery"
                         } else if model.showing_contacts {
                             "contacts"
+                        } else if model.showing_calendar {
+                            "calendar"
                         } else {
                             "mail"
                         },
@@ -339,6 +381,8 @@ impl SimpleComponent for AppModel {
 
                         #[wrap(Some)]
                         set_start_child = &gtk::Overlay {
+                            #[watch]
+                            set_visible: model.list_pane_shown(),
                             // A strip across the top that says how wide the
                             // list is: with the reading pane off, that decides
                             // when the toolbar folds (#475).
@@ -363,7 +407,8 @@ impl SimpleComponent for AppModel {
                                 // unless there is no reader pane (#475).
                                 set_show_start_title_buttons: false,
                                 #[watch]
-                                set_show_end_title_buttons: model.controls_in_list(),
+                                set_show_end_title_buttons: (model.controls_in_list() || model.phone.on)
+                                    && !model.day_panel_shown(),
                                 // No folder title here — the sidebar's selection
                                 // already names it. An empty label keeps the
                                 // window's "Hylki" title from appearing instead.
@@ -374,6 +419,7 @@ impl SimpleComponent for AppModel {
                                 // Leftmost, mirroring the pane it acts on: the
                                 // sidebar expand/collapse toggle (moved here from
                                 // the sidebar's own footer).
+                                #[name = "list_sidebar_btn"]
                                 pack_start = &gtk::Button {
                                     set_icon_name: "sidebar-show-symbolic",
                                     #[watch]
@@ -418,37 +464,68 @@ impl SimpleComponent for AppModel {
                                     #[watch]
                                     set_visible: model.toolbar_in_list() && !model.many_selected(),
                                 },
-                                // Focus Mode: the ⋯ that stands in for the
-                                // search, filters, count and sort while they
-                                // are folded away.
-                                #[name = "lh_overflow"]
-                                pack_end = &gtk::Revealer {
-                                    set_transition_type: gtk::RevealerTransitionType::SlideLeft,
-                                    set_transition_duration: FOCUS_ANIM_MS,
-                                    add_css_class: "focus-fade",
-                                    set_reveal_child: false,
-                                    gtk::Button {
-                                        set_icon_name: "view-more-horizontal-symbolic",
-                                        set_tooltip_text: Some(i18n("Search, filters and sort").as_str()),
-                                        set_valign: gtk::Align::Center,
-                                        add_css_class: "flat",
-                                        connect_clicked[sender] => move |_| sender.input(AppMsg::ListOverflowMenu),
+                                // The sort and filter button, New Message and
+                                // Focus Mode's ⋯, as close together as the
+                                // count and the filter button: the header's
+                                // own gap set them further apart than that.
+                                #[name = "lh_buttons"]
+                                pack_end = &gtk::Box {
+                                    add_css_class: "list-header-buttons",
+                                    // The sort orders and every quick filter
+                                    // share one popover (#441): a button each
+                                    // would crowd the header.
+                                    #[name = "lh_filter"]
+                                    gtk::Revealer {
+                                        set_transition_type: gtk::RevealerTransitionType::SlideLeft,
+                                        set_transition_duration: FOCUS_ANIM_MS,
+                                        add_css_class: "focus-fade",
+                                        #[name = "list_filter_btn"]
+                                        gtk::MenuButton {
+                                            set_icon_name: "filter-symbolic",
+                                            set_tooltip_text: Some(i18n("Sort and filter messages").as_str()),
+                                            set_valign: gtk::Align::Center,
+                                            add_css_class: "flat",
+                                        },
                                     },
-                                },
-                                // The sort orders and every quick filter share
-                                // one popover (#441): a button each would crowd
-                                // the header.
-                                #[name = "lh_filter"]
-                                pack_end = &gtk::Revealer {
-                                    set_transition_type: gtk::RevealerTransitionType::SlideLeft,
-                                    set_transition_duration: FOCUS_ANIM_MS,
-                                    add_css_class: "focus-fade",
-                                    #[name = "list_filter_btn"]
-                                    gtk::MenuButton {
-                                        set_icon_name: "filter-symbolic",
-                                        set_tooltip_text: Some(i18n("Sort and filter messages").as_str()),
-                                        set_valign: gtk::Align::Center,
-                                        add_css_class: "flat",
+                                    // New Message while the sidebar is folded:
+                                    // its own button is then out of reach or
+                                    // gone, the account rail's strip having
+                                    // none. A sidebar floated out over the
+                                    // panes leaves the docked one folded, so
+                                    // the header holds still under it. With
+                                    // the sidebar's button switched off
+                                    // (#750), always.
+                                    #[name = "lh_compose"]
+                                    gtk::Revealer {
+                                        set_transition_type: gtk::RevealerTransitionType::SlideLeft,
+                                        set_transition_duration: FOCUS_ANIM_MS,
+                                        #[watch]
+                                        set_reveal_child: model.rail_active || model.sidebar_peek || !model.compose_button,
+                                        #[name = "lh_compose_btn"]
+                                        gtk::Button {
+                                            set_icon_name: "list-add-symbolic",
+                                            set_tooltip_text: Some(i18n("New Message").as_str()),
+                                            set_valign: gtk::Align::Center,
+                                            add_css_class: "flat",
+                                            connect_clicked[sender] => move |_| sender.input(AppMsg::Compose),
+                                        },
+                                    },
+                                    // Focus Mode: the ⋯ that stands in for the
+                                    // search, filters, count and sort while they
+                                    // are folded away.
+                                    #[name = "lh_overflow"]
+                                    gtk::Revealer {
+                                        set_transition_type: gtk::RevealerTransitionType::SlideLeft,
+                                        set_transition_duration: FOCUS_ANIM_MS,
+                                        add_css_class: "focus-fade",
+                                        set_reveal_child: false,
+                                        gtk::Button {
+                                            set_icon_name: "view-more-horizontal-symbolic",
+                                            set_tooltip_text: Some(i18n("Search, filters and sort").as_str()),
+                                            set_valign: gtk::Align::Center,
+                                            add_css_class: "flat",
+                                            connect_clicked[sender] => move |_| sender.input(AppMsg::ListOverflowMenu),
+                                        },
                                     },
                                 },
 
@@ -482,7 +559,7 @@ impl SimpleComponent for AppModel {
                             set_size_request: (READER_MIN_WIDTH, 200),
                             // Hidden, the list takes the whole width (#475).
                             #[watch]
-                            set_visible: model.reader_shown(),
+                            set_visible: model.reader_pane_shown(),
                             #[wrap(Some)]
                             set_child = &adw::ToolbarView {
                             #[name = "reader_header"]
@@ -490,9 +567,21 @@ impl SimpleComponent for AppModel {
                                 // Below the list the window's controls are
                                 // in the list's header, at the top.
                                 #[watch]
-                                set_show_end_title_buttons: !model.controls_in_list(),
-                                // Rightmost of the packed items, beside the window
-                                // controls: the overflow ⋯ that stands in for the
+                                set_show_end_title_buttons: !model.controls_in_list()
+                                    && !model.day_panel_shown(),
+                                // Rightmost, beside the day panel it opens and
+                                // closes (#715), while the calendar is on.
+                                pack_end = &gtk::ToggleButton {
+                                    set_icon_name: "x-office-calendar-symbolic",
+                                    set_tooltip_text: Some(i18n("Day Panel (Ctrl+Shift+D)").as_str()),
+                                    add_css_class: "flat",
+                                    #[watch]
+                                    set_visible: model.show_calendar && !model.phone.on,
+                                    #[watch]
+                                    set_active: model.day_panel_shown(),
+                                    connect_clicked[sender] => move |_| sender.input(AppMsg::ToggleDayPanel),
+                                },
+                                // Then the overflow ⋯ that stands in for the
                                 // action buttons while collapsed.
                                 pack_end: &model.reader_overflow_btn,
                                 add_css_class: "flat",
@@ -550,7 +639,7 @@ impl SimpleComponent for AppModel {
                                     set_transition_duration: FOCUS_ANIM_MS,
                                     add_css_class: "focus-fade",
                                     gtk::Button {
-                                        set_label: &i18n("Send all"),
+                                        set_label: &i18n("Send All"),
                                         add_css_class: "flat",
                                         #[watch]
                                         set_visible: model.showing_outbox
@@ -875,6 +964,8 @@ impl SimpleComponent for AppModel {
         let children = Children::launch(&boot, &sender);
         let main_menu = build_main_menu(
             boot.prefs.show_accounts,
+            boot.prefs.compose_button,
+            boot.prefs.account_rail,
             boot.prefs.reading_pane,
             &boot.focus,
             &sender,
@@ -888,10 +979,16 @@ impl SimpleComponent for AppModel {
             model.start_tray(&sender);
         }
         start_contacts_sync(&sender);
+        if model.day_panel_shown() {
+            model
+                .calendar_page
+                .emit(crate::ui::calendar_page::CalendarInput::PanelShown);
+        }
         if model.contact_names {
             model.read_contact_names(&sender);
         }
         model.apply_reply_to_sender();
+        model.apply_duck_addresses();
         watch_system_events(&sender);
         model.open_wizard_if_needed(&sender);
         model.push_settings_to_children();
@@ -904,6 +1001,7 @@ impl SimpleComponent for AppModel {
         let reader_tag_btn = model.reader_tag_btn.clone();
         let reader_move_btn = model.reader_move_btn.clone();
         let reader_snooze_btn = model.reader_snooze_btn.clone();
+        let day_panel = model.calendar_page.model().panel_widget();
         let widgets = view_output!();
         let _ = model.reader_header.set(widgets.reader_header.clone());
         model.mail_split.wire(widgets.mail_split.clone(), &sender);
@@ -916,15 +1014,23 @@ impl SimpleComponent for AppModel {
         model.install_notification_actions(&sender);
         model.install_view_actions(&sender);
         model.init_window_size(&root, &widgets, &sender);
+        model.init_phone(&root, &widgets);
+        crate::ui::context_menu::sheet_on_phone(&widgets.peek_menu);
+        crate::ui::context_menu::sheet_on_phone(&widgets.sidebar_menu);
+        crate::ui::context_menu::sheet_choices(&root);
         model.init_hover_peek(&widgets, &sender);
         model.sidebar_split = Some(widgets.sidebar_split.clone());
         model.peek_split = Some(widgets.peek_split.clone());
-        model.app_title = Some(widgets.app_title.clone());
         model.sidebar_header = Some(widgets.sidebar_header.clone());
         model.sidebar_menu = Some(widgets.sidebar_menu.clone());
+        model.peek_header = Some((widgets.peek_header.clone(), widgets.peek_refresh.clone()));
+        model.arrange_peek_header();
+        model.init_focus_titles(&sender);
+        model.sync_sidebar_menu_item();
         model.init_refresh_buttons(&widgets, &sender);
 
         model.install_app_actions(&root, &sender);
+        model.release_reader_when_hidden(&root);
 
         let (undo_action, redo_action) = install_window_actions(&root, &sender);
 
@@ -940,6 +1046,7 @@ impl SimpleComponent for AppModel {
         model.stage_showcase(&root, &widgets, &sender);
 
         model.init_list_sort_menu(&widgets, &sender);
+        list_header::compose_button_menu(&widgets.lh_compose_btn, &sender);
 
         model.rebuild_help_menu();
         model.undo_action = Some(undo_action);
@@ -963,6 +1070,9 @@ impl SimpleComponent for AppModel {
     }
 
     fn update(&mut self, msg: Self::Input, sender: ComponentSender<Self>) {
-        self.route(msg, sender)
+        self.route(msg, sender);
+        self.sync_sidebar_menu_item();
+        self.sync_window_controls();
+        self.sync_phone_chrome();
     }
 }

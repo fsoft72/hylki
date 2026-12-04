@@ -100,6 +100,10 @@ impl<E: Fn(WorkerEvent)> LocalWorker<E> {
                 emit(WorkerEvent::FlagsSynced { paths: Vec::new() })
             }
             MailRequest::Quota => emit(WorkerEvent::Quota(None)),
+            MailRequest::CountFolder { path } => {
+                let count = Some(self.store.counts(&path).0);
+                emit(WorkerEvent::FolderCounted { path, count });
+            }
             MailRequest::LoadRelated { message_id, ids } => {
                 let messages = self
                     .cache
@@ -207,7 +211,7 @@ impl<E: Fn(WorkerEvent)> LocalWorker<E> {
                 message, ticket, ..
             } => self.refuse_send(&message, ticket),
             MailRequest::SaveDraft { .. } => emit(WorkerEvent::error(i18n(
-                "Mail on this computer is not sent, and has no drafts",
+                "On This Computer does not keep drafts: choose another From address",
             ))),
             MailRequest::LoadOutbox | MailRequest::FlushOutbox { .. } => {
                 emit_outbox(self.cache.as_ref(), account_id, emit)

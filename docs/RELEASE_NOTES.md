@@ -2,6 +2,135 @@
 
 Hylki (formerly Vireo) is a clean, fast, GNOME-native email client built with Rust and libadwaita for Wayland desktops. Privacy-first: no telemetry, remote content blocked by default, and credentials kept in the system keyring.
 
+## What's new in 1.50.1
+
+### Fixes:
+
+- sent mail named only you, with its recipients behind a chip - (#724)
+- the reader's web process kept running with the window in the background - (#727)
+- a grey line along popover and window edges at a fractional scale
+- the account chevron lit up inside a lit account header
+
+### Translations:
+
+- Italian by @amivaleo - (#725)
+
+## What's new in 1.50.0
+
+### New features:
+
+- S/MIME signing for outgoing mail by @adriadam10 - (#478)
+- Microsoft 365 shared mailboxes from GNOME Online Accounts - (#701)
+- Unread counts on the Tags rows and an Untagged filter - (#717)
+- Actions under a message row on hover by @bastiancolpaert - (#702)
+- A picture in a message opens in the lightbox by @adriadam10 - (#713)
+- Settings → Message List chooses where a search starts - (#699)
+- New-mail notifications show the sender's face - (#693)
+- Duck Addresses can show the address behind them - (#708)
+- Crash reports with a backtrace, included in an exported log - (#449)
+- A shorter message right-click menu, with Create, View and More submenus - (#692)
+- Contacts picked from the people in the cached mail - (#677)
+- Contacts imported straight from Thunderbird - (#681)
+- Empty Trash and Empty Junk say how many messages they erase - (#676)
+- Shorter and plainer interface text across the app
+
+### Fixes:
+
+- mail wider than the reader cut off at its edge by @adriadam10 - (#712)
+- a folded composer running past a narrow reader by @adriadam10 - (#711)
+- a slow server held for seconds on every folder open - (#676)
+- a move or delete waiting behind folder fetches - (#676)
+- folder watchers setting off Yahoo's login limit - (#676)
+- smart folder and tag counts changing seconds after a mark
+- tags and smart folders empty with no account in All Inboxes - (#714)
+- a blank password marking the server row in the account editor - (#716)
+- the account ring cut at the sides in All Inboxes on GTK 4.18 - (#706)
+- a second u scrolling the list to the top - (#392)
+- messages dated centuries ahead - (#709)
+- calendars drawn unlike the popovers and dialogs around them by @alosarjos - (#696)
+
+### Translations:
+
+- Dutch by @bastiancolpaert
+- Simplified Chinese by @lancelee25
+- Turkish by @f4646
+- Portuguese and Brazilian Portuguese by @somepaulo
+- German, complete, by @samuel-edlmeier
+- French, complete, by @frenchy82
+
+## What's new in 1.49.2
+
+### Fixes:
+
+- no window when starting in All Inboxes - (#700)
+
+## What's new in 1.49.1
+
+### Fixes:
+
+- messages lost when Hylki was closed before they went - (#678)
+- messages slow to send behind background downloads - (#678)
+- no window when GNOME Online Accounts or the desktop portal does not answer - (#691)
+- m marking an unread conversation unread - (#679)
+- "entity not found" opening a conversation in On This Computer - (#689)
+- Fetch the sender's key finding nothing for many addresses, by @hanthor - (#690)
+- message dialogs drawn wider than GNOME's
+- a new account showing the last account's storage row
+
+## What's new in 1.49.0
+
+### New features:
+
+- Autocrypt, by @hanthor - (#602)
+- Each recipient shows whether they have an OpenPGP key, by @hanthor - (#602)
+- The message source opens in the reader, with find - (#658)
+- The date sections of the message list fold - (#659)
+- Any folder's list can name the recipients instead of the sender - (#657)
+- Contacts import from CSV files into any address book - (#655)
+- Contacts move to another address book from a dialog
+- An alias can be its account's default From address - (#157)
+- Events and tasks from selected text - (#637)
+- Smart folders with negative and Gmail label conditions - (#639)
+- Mail can be named by its Reply-To sender - (#641)
+- Light / Dark Mode switch in the composer by @fsoft72 - (#671)
+- A send log kept across restarts - (#678)
+- Undo after discarding a message - (#678)
+- F5 checks for new mail - (#678)
+- Tooltips show cut subjects and previews whole - (#673)
+- Space previews a reader card's attachment - (#625)
+- Reply in the original's format answers formatted mail in rich text - (#646)
+- Plain text is sent wrapped as format=flowed - (#606)
+- Address completion suggests the people written to most first
+- The contributors and translators are on a Credits page of the About dialog
+
+### Fixes:
+
+- a message with large attachments or pictures slow to open by @valentin-morice - (#608)
+- drafts of encrypted messages saved readable by @hanthor - (#603)
+- mail sent from POP3 or with no Sent folder keeping no copy - (#678)
+- a sent message left with no copy when the server refused it - (#678)
+- replies sent elsewhere joining their conversation only after Sent was opened - (#675)
+- the mail worker stopping on an address with Japanese text after it - (#684)
+- web links running on into Chinese, Japanese, Korean or Thai text - (#684)
+- messages slow to open behind flag checks and draft fetches - (#680)
+- m marking the conversation's first message instead of the picked card - (#679)
+- calendar names cut short in the New Event and New Task dialogs - (#685)
+- HTML showing in message list previews - (#683)
+- Purelymail folders failing to open - (#672)
+- a hover on account headers that a click does not fold
+
+### Translations:
+
+- German by @samuel-edlmeier
+- Russian by @iliasen
+- French, complete, by @frenchy82
+
+## What's new in 1.48.4
+
+### Fixes:
+
+- the system running out of memory as a message was sent on NVIDIA - (#669)
+
 ## What's new in 1.48.3
 
 ### Fixes:

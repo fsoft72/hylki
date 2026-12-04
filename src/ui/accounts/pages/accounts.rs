@@ -1,5 +1,6 @@
 //! Settings → Accounts: the mail accounts, and the GNOME Online Accounts
-//! ones that can be switched on.
+//! ones that can be switched on. Settings puts the Contacts and Calendars
+//! accounts groups under them (see `Preferences::host_account_groups`).
 
 use adw::prelude::*;
 use relm4::prelude::*;
@@ -15,6 +16,7 @@ pub(in crate::ui::accounts) struct AccountsPage {
     pub(in crate::ui::accounts) accounts_list: gtk::ListBox,
     pub(in crate::ui::accounts) goa_group: adw::PreferencesGroup,
     pub(in crate::ui::accounts) local_group: adw::PreferencesGroup,
+    pub(in crate::ui::accounts) shared_group: adw::PreferencesGroup,
     pub(in crate::ui::accounts) goa_list: gtk::ListBox,
 }
 
@@ -23,7 +25,7 @@ impl AccountsPage {
         relm4::view! {
             page = adw::PreferencesPage {
                 add = &adw::PreferencesGroup {
-                    set_title: &i18n("Mail Accounts"),
+                    set_title: &i18n("Mail"),
                     set_description: Some(
                         i18n("Drag to reorder them in the sidebar.").as_str()
                     ),
@@ -68,7 +70,7 @@ impl AccountsPage {
                 add = &adw::PreferencesGroup {
                     set_title: &i18n("On This Computer"),
                     set_description: Some(
-                        i18n("Store mail in folders that live on this computer. Move or copy mail from any account to here.").as_str()
+                        i18n("Move or copy mail here from any account.").as_str()
                     ),
                     set_visible: false,
                     #[wrap(Some)]
@@ -76,6 +78,23 @@ impl AccountsPage {
                         set_label: &i18n("Add"),
                         set_valign: gtk::Align::Start,
                         connect_clicked => AccountsInput::AddLocal,
+                    },
+                },
+
+                // Microsoft 365 shared mailboxes (#701), offered
+                // while there is an account to open one with.
+                #[name = "shared_group"]
+                add = &adw::PreferencesGroup {
+                    set_title: &i18n("Shared Mailboxes"),
+                    set_description: Some(
+                        i18n("Microsoft 365 mailboxes your organization shares with an account from GNOME Online Accounts.").as_str()
+                    ),
+                    set_visible: false,
+                    #[wrap(Some)]
+                    set_header_suffix = &gtk::Button {
+                        set_label: &i18n("Add…"),
+                        set_valign: gtk::Align::Start,
+                        connect_clicked => AccountsInput::AddSharedMailbox,
                     },
                 },
 
@@ -101,6 +120,7 @@ impl AccountsPage {
             accounts_list,
             goa_group,
             local_group,
+            shared_group,
             goa_list,
         }
     }

@@ -127,12 +127,19 @@ pub(crate) enum ComposeInput {
     },
     /// The Send menu's read receipt check (#520).
     ToggleReceipt(bool),
+    /// The Send menu's S/MIME check (#478).
+    ToggleSmime(bool),
     /// The Send menu's importance, picked (#563).
     SetImportance(crate::models::Importance),
     /// The editor's HTML + plain text came back asynchronously — finish sending.
     SendBody(OutgoingFields),
+    /// The empty subject check's Send Anyway: the attachment reminder is
+    /// still to come (#726).
+    SendUntitled(OutgoingFields),
     /// The attachment reminder's Send Anyway: send without asking again.
     SendAnyway(OutgoingFields),
+    /// The empty subject check's Cancel: the cursor goes to the subject.
+    FocusSubject,
     /// Mail Merge (#447): read the message, fields and all, for the dialog.
     MailMerge,
     /// The field palette, at the cursor in the subject or the body (#447).
@@ -176,6 +183,10 @@ pub(crate) enum ComposeInput {
     AutoSave,
     AutoSaveRead,
     AutoSaveBody(OutgoingFields),
+    /// Discard chosen for a message with something written in it: its
+    /// fields and body are read first, for the app to offer Undo (#678).
+    DiscardWritten,
+    DiscardWrittenBody(OutgoingFields),
     /// An automatic save came back: whether it went through, and where the
     /// copy is now, to be replaced by the next save.
     Autosaved {
@@ -257,6 +268,14 @@ pub(crate) enum ComposeInput {
     },
     /// Zoom the body one step in (1) or out (-1), or back to 100% (0).
     Zoom(i8),
+    /// The Light / Dark Mode switch: on draws the editor opposite the
+    /// system's scheme.
+    EditorDark(bool),
+    /// Settings showed or hid the Light / Dark Mode switches.
+    SetThemeSwitchShown(bool),
+    /// Settings → Composing → Composer appearance changed (#746): the
+    /// scheme to draw the editor in, `None` for the system's.
+    SetEditorTheme(Option<bool>),
     /// The body's text history changed: WebKit gained or lost a step. The
     /// flag is whether it now has anything to take back.
     BodyHistory(bool),
@@ -346,6 +365,9 @@ pub(crate) enum ComposeOutput {
     /// Discarded, a new message that only automatic saves put in Drafts:
     /// take that copy out, and close.
     DiscardAutosave { id: u32, origin: DraftOrigin },
+    /// What a discarded message held, sent just before it closes, so the
+    /// app can bring it back (#678).
+    Discarded(Box<OutgoingMessage>),
     /// The spelling languages were changed from the body's right-click
     /// menu (#365): the whole new setting, saved app-wide like the
     /// Settings switches.

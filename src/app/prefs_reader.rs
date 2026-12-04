@@ -185,6 +185,13 @@ impl AppModel {
                 }
             }
 
+            PrefOutput::SetThreadSenders(on) => {
+                if pref!(self.thread_senders = on) {
+                    self.message_list
+                        .emit(MessageListInput::SetThreadSenders(on));
+                }
+            }
+
             PrefOutput::SetConfirmThreadDelete(on) => {
                 pref!(self.confirm_thread_delete = on);
             }
@@ -253,6 +260,12 @@ impl AppModel {
                     self.message_view
                         .emit(MessageViewInput::SetReaderDefault(policy));
                     self.popouts_emit(|| MessageWindowInput::SetReaderDefault(policy));
+                }
+            }
+            PrefOutput::SetFitWideMail(on) => {
+                if pref!(self.fit_wide_mail = on) {
+                    self.message_view.emit(MessageViewInput::SetFitWide(on));
+                    self.popouts_emit(|| MessageWindowInput::SetFitWide(on));
                 }
             }
             PrefOutput::SetPgpLabels(on) => {
@@ -367,6 +380,11 @@ impl AppModel {
                     self.message_view
                         .emit(MessageViewInput::SetThemeSwitchShown(on));
                     self.popouts_emit(|| MessageWindowInput::SetThemeSwitchShown(on));
+                    // The same row hides the composers' switch.
+                    let composers = self.reader_compose.iter().map(|r| &r.controller);
+                    for c in composers.chain(self.composers.iter().map(|h| &h.controller)) {
+                        c.emit(crate::ui::compose::ComposeInput::SetThemeSwitchShown(on));
+                    }
                 }
             }
 

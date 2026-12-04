@@ -45,6 +45,7 @@ impl MessageList {
             server_searching: false,
             scope: SearchScope::AllFolders,
             search_account: None,
+            lone_account: false,
             search_entry: None,
             scope_picker: None,
             search_open: false,
@@ -80,6 +81,7 @@ impl MessageList {
             source_threads: std::cell::RefCell::new(None),
             thread_summaries: std::collections::HashMap::new(),
             thread_row_newest: false,
+            thread_senders: true,
             own_addresses: Default::default(),
             gmail_keys: crate::config::load_privacy().gmail_keys,
             groups: std::collections::HashMap::new(),
@@ -99,6 +101,14 @@ impl MessageList {
             restorable: false,
             snooze_offer: None,
             in_junk: false,
+            hover_actions: {
+                let (on, actions) = crate::config::load_hover_actions();
+                if on {
+                    actions
+                } else {
+                    Vec::new()
+                }
+            },
             in_drafts: false,
             in_templates: false,
             default_expanded: false,
@@ -170,6 +180,7 @@ pub(super) fn watch_heading_menu(area: &gtk::Widget, sender: &ComponentSender<Me
             .icon("view-list-bullet-symbolic");
         crate::ui::context_menu::show_context_menu(&anchor, x, y, vec![vec![entry]]);
     });
+    crate::ui::context_menu::hold_for_menu(area, &click);
     area.add_controller(click);
 }
 

@@ -24,7 +24,7 @@ mod move_dialog;
 mod rows;
 mod types;
 
-use menus::{new_menu, FilterMenu};
+use menus::{import_menu, new_menu, FilterMenu};
 use rows::{row_factory, DragKeys};
 
 pub(crate) use menus::{book_label_factory, choose_contact_files};
@@ -62,9 +62,9 @@ impl Component for ContactsPage {
                     add_css_class: "flat",
                     #[wrap(Some)]
                     set_title_widget = &gtk::Label {
-                        set_label: &i18n("Contacts"),
-                        add_css_class: "pane-title",
+                        set_label: "",
                     },
+                    #[name = "empty_sidebar_btn"]
                     pack_start = &gtk::Button {
                         set_icon_name: "sidebar-show-symbolic",
                         set_tooltip_text: Some(i18n("Toggle sidebar").as_str()),
@@ -75,9 +75,9 @@ impl Component for ContactsPage {
                     },
                     pack_end = &gtk::Button {
                         set_icon_name: "document-open-symbolic",
-                        set_tooltip_text: Some(i18n("Import vCard or CSV files into the Hylki address book").as_str()),
+                        set_tooltip_text: Some(i18n("Import Contacts").as_str()),
                         add_css_class: "flat",
-                        connect_clicked => ContactsPageInput::ImportContacts,
+                        connect_clicked[sender] => move |b| import_menu(b, &sender),
                     },
                     pack_end = &gtk::Button {
                         set_icon_name: "list-add-symbolic",
@@ -96,7 +96,7 @@ impl Component for ContactsPage {
                     set_description: Some(if model.loading {
                         String::new()
                     } else {
-                        i18n("Add a contact with the + button, or import vCard or CSV files. Contacts are kept in Hylki's own address book, and the address books of GNOME Contacts are listed here too.")
+                        i18n("Add a contact with the + button, or import vCard or CSV files. The address books of GNOME Contacts are listed here too.")
                     }.as_str()),
                 },
             },
@@ -136,18 +136,24 @@ impl Component for ContactsPage {
 
                 #[wrap(Some)]
                 set_start_child = &adw::ToolbarView {
+                    // On a phone one pane at a time (#728).
+                    #[watch]
+                    set_visible: !model.phone || !model.reading,
                     add_top_bar = &adw::HeaderBar {
                         add_css_class: "flat",
                         // Left pane: no window controls (the detail pane's
-                        // header carries the window's close button).
+                        // header carries the window's close button), but
+                        // on a phone, where it is the only pane.
                         set_show_start_title_buttons: false,
-                        set_show_end_title_buttons: false,
+                        #[watch]
+                        set_show_end_title_buttons: model.phone && !model.reading,
                         #[wrap(Some)]
                         set_title_widget = &gtk::Label {
                             set_label: "",
                         },
                         // Leftmost, mirroring the pane it acts on — same spot
                         // as in the message list's header.
+                        #[name = "sidebar_btn"]
                         pack_start = &gtk::Button {
                             set_icon_name: "sidebar-show-symbolic",
                             set_tooltip_text: Some(i18n("Toggle sidebar").as_str()),
@@ -156,8 +162,11 @@ impl Component for ContactsPage {
                                 let _ = sender.output(ContactsPageOutput::ToggleSidebar);
                             },
                         },
-                        // Beside it, as in the message list's header.
+                        // Beside it, as in the message list's header; beside
+                        // the account rail, on the sidebar's heading instead.
                         pack_start = &gtk::Button {
+                            #[watch]
+                            set_visible: !model.search_in_sidebar,
                             set_icon_name: "system-search-symbolic",
                             set_tooltip_text: Some(i18n("Search contacts (Ctrl+F)").as_str()),
                             add_css_class: "flat",
@@ -180,9 +189,9 @@ impl Component for ContactsPage {
                         },
                         pack_end = &gtk::Button {
                             set_icon_name: "document-open-symbolic",
-                            set_tooltip_text: Some(i18n("Import vCard or CSV files into the Hylki address book").as_str()),
+                            set_tooltip_text: Some(i18n("Import Contacts").as_str()),
                             add_css_class: "flat",
-                            connect_clicked => ContactsPageInput::ImportContacts,
+                            connect_clicked[sender] => move |b| import_menu(b, &sender),
                         },
                         pack_end = &gtk::Button {
                             set_icon_name: "list-add-symbolic",
@@ -193,16 +202,19 @@ impl Component for ContactsPage {
                     },
 
                     #[wrap(Some)]
+                    #[name = "list_content"]
                     set_content = &gtk::Box {
                         set_orientation: gtk::Orientation::Vertical,
                         set_width_request: 280,
 
                         // The search, shown by the header's search button:
-                        // the message list's search bar.
+                        // the message list's search bar. Beside the account
+                        // rail it is the top of the sidebar, always shown.
+                        #[name = "search_revealer"]
                         gtk::Revealer {
                             set_transition_type: gtk::RevealerTransitionType::SlideDown,
                             #[watch]
-                            set_reveal_child: model.search_open || model.search_pinned,
+                            set_reveal_child: model.search_open || model.search_fixed(),
 
                             gtk::Box {
                                 set_spacing: 6,
@@ -234,18 +246,6 @@ impl Component for ContactsPage {
                             },
                         },
 
-                        // Which address book the list shows, while the
-                        // sidebar does not list them: every one, or one.
-                        #[name = "book_filter"]
-                        gtk::DropDown {
-                            set_margin_top: 6,
-                            set_margin_bottom: 6,
-                            set_margin_start: 10,
-                            set_margin_end: 10,
-                            set_visible: false,
-                            set_tooltip_text: Some(i18n("Address book").as_str()),
-                        },
-
                         gtk::ScrolledWindow {
                             set_vexpand: true,
                             set_hscrollbar_policy: gtk::PolicyType::Never,
@@ -262,6 +262,8 @@ impl Component for ContactsPage {
                 #[wrap(Some)]
                 #[name = "detail_overlay"]
                 set_end_child = &gtk::Overlay {
+                    #[watch]
+                    set_visible: !model.phone || model.reading,
                     // The app mounts its contacts compose slot over this in
                     // init, so "New message" slides down right here.
                     #[wrap(Some)]
@@ -271,6 +273,15 @@ impl Component for ContactsPage {
                     add_top_bar = &adw::HeaderBar {
                         add_css_class: "flat",
                         set_show_start_title_buttons: false,
+                        // Back to the list, on a phone.
+                        pack_start = &gtk::Button {
+                            set_icon_name: "go-previous-symbolic",
+                            set_tooltip_text: Some(i18n("Back").as_str()),
+                            add_css_class: "flat",
+                            #[watch]
+                            set_visible: model.phone,
+                            connect_clicked => ContactsPageInput::PhonePage(false),
+                        },
                         // Top-left of the card pane: edit the shown contact.
                         #[name = "edit_btn"]
                         pack_start = &gtk::Button {
@@ -281,8 +292,7 @@ impl Component for ContactsPage {
                         },
                         #[wrap(Some)]
                         set_title_widget = &gtk::Label {
-                            set_label: &i18n("Contacts"),
-                            add_css_class: "pane-title",
+                            set_label: "",
                         },
                     },
 
@@ -327,11 +337,10 @@ impl Component for ContactsPage {
             drag: Rc::new(RefCell::new(DragKeys::default())),
             filters: 0,
             filter_menu: None,
-            book_picker: false,
-            picker_labels: Vec::new(),
-            picker_guard: Rc::new(std::cell::Cell::new(false)),
             search_open: false,
             search_pinned: false,
+            side_search: gtk::Box::new(gtk::Orientation::Vertical, 0),
+            search_in_sidebar: false,
             search_closed_at: None,
             selected: None,
             multi: Vec::new(),
@@ -353,9 +362,18 @@ impl Component for ContactsPage {
             suggestions: Rc::new(RefCell::new(Vec::new())),
             pending: None,
             decoding: std::collections::HashSet::new(),
+            phone: false,
+            reading: false,
         };
         let widgets = view_output!();
-        widgets.detail_overlay.add_overlay(&compose_slot);
+        crate::ui::context_menu::sheet_on_phone(&widgets.filter_btn);
+        for btn in [&widgets.empty_sidebar_btn, &widgets.sidebar_btn] {
+            let s = sender.output_sender().clone();
+            crate::ui::sidebar::on_sidebar_button_rest(btn, move |w| {
+                let _ = s.send(ContactsPageOutput::SidebarButtonRest(w));
+            });
+        }
+        crate::ui::cover_slot::mount(&widgets.detail_overlay, &compose_slot, None);
 
         // Delete on the list asks to remove the contact being looked at. The
         // controller sits on the list, not the page, so Delete inside the
@@ -375,30 +393,26 @@ impl Component for ContactsPage {
 
         model.filter_menu = Some(FilterMenu::new(&widgets.filter_btn, sender.input_sender()));
 
-        // The dropdown's own label gives way in a narrow pane; its list
-        // shows each name whole.
-        widgets
-            .book_filter
-            .set_factory(Some(&book_label_factory(true)));
-        widgets
-            .book_filter
-            .set_list_factory(Some(&book_label_factory(false)));
-        {
-            let s = sender.input_sender().clone();
-            let guard = model.picker_guard.clone();
-            widgets.book_filter.connect_selected_notify(move |d| {
-                if !guard.get() {
-                    let _ = s.send(ContactsPageInput::PickBook(d.selected()));
-                }
-            });
-        }
-
         model.selection.set_model(Some(&model.store));
         {
             let s = sender.input_sender().clone();
             model.selection.connect_selection_changed(move |_, _, _| {
                 let _ = s.send(ContactsPageInput::SelectionChanged);
             });
+        }
+        // A tap on a contact opens it over the list on a phone (#728).
+        {
+            let tap = gtk::GestureClick::new();
+            tap.set_propagation_phase(gtk::PropagationPhase::Capture);
+            let s = sender.input_sender().clone();
+            tap.connect_released(move |_, _, _, _| {
+                let s = s.clone();
+                // After the click has selected the row.
+                gtk::glib::idle_add_local_once(move || {
+                    let _ = s.send(ContactsPageInput::PhonePage(true));
+                });
+            });
+            widgets.list.add_controller(tap);
         }
         widgets.list.set_model(Some(&model.selection));
         widgets.list.set_factory(Some(&row_factory(
@@ -417,7 +431,34 @@ impl Component for ContactsPage {
         sender: ComponentSender<Self>,
         _root: &Self::Root,
     ) {
+        // A form or a new message is in the contact's pane: on a phone it
+        // comes on screen.
+        if self.phone
+            && matches!(
+                message,
+                ContactsPageInput::Edit
+                    | ContactsPageInput::EditIndex(_)
+                    | ContactsPageInput::NewContact
+                    | ContactsPageInput::NewGroup
+                    | ContactsPageInput::Compose(_)
+                    | ContactsPageInput::ComposeGroup(_)
+            )
+        {
+            self.reading = true;
+        }
         let flow = match message {
+            ContactsPageInput::Phone(on) => {
+                self.phone = on;
+                self.reading = false;
+                Flow::Continue(())
+            }
+            ContactsPageInput::PhonePage(reading) => {
+                // A tap opens a contact only when one is shown.
+                if !reading || (self.phone && self.selected.is_some() && self.multi.is_empty()) {
+                    self.reading = reading && self.phone;
+                }
+                Flow::Continue(())
+            }
             ContactsPageInput::SetLoading => self.on_set_loading(widgets, sender.clone()),
             // A read that comes in while a form is open waits in `pending`
             // until the form closes.
@@ -433,8 +474,30 @@ impl Component for ContactsPage {
             ContactsPageInput::SetSearch(text) => self.on_set_search(widgets, text),
             ContactsPageInput::FocusSearch => self.on_focus_search(widgets, sender.clone()),
             ContactsPageInput::CloseSearch => self.on_close_search(widgets, sender.clone()),
-            ContactsPageInput::SetBookPicker(on) => self.on_set_book_picker(widgets, on),
             ContactsPageInput::SetSearchPinned(on) => self.on_set_search_pinned(on),
+            ContactsPageInput::SearchInSidebar(on) => {
+                self.search_in_sidebar = on;
+                let r = &widgets.search_revealer;
+                let home = &widgets.list_content;
+                let away = &self.side_search;
+                let (from, to) = if on { (home, away) } else { (away, home) };
+                // A focused search taken out leaves the window to pick the
+                // next focus, which can select a sidebar row: the list
+                // takes it first.
+                if r.parent().as_ref() == Some(from.upcast_ref()) && r.focus_child().is_some() {
+                    widgets.list.grab_focus();
+                }
+                if r.parent().as_ref() == Some(from.upcast_ref()) {
+                    from.remove(r);
+                    to.prepend(r);
+                }
+                // Back in the list's pane, a search still narrowing stays
+                // open.
+                if !on && !self.query.is_empty() {
+                    self.search_open = true;
+                }
+                Flow::Continue(())
+            }
             ContactsPageInput::SetFilter(filter, on) => {
                 self.on_set_filter(widgets, sender.clone(), filter, on)
             }
@@ -442,7 +505,6 @@ impl Component for ContactsPage {
             ContactsPageInput::SuggestionsLoaded(suggestions) => {
                 self.on_suggestions_loaded(suggestions)
             }
-            ContactsPageInput::PickBook(n) => self.on_pick_book(sender.clone(), n),
             ContactsPageInput::DirectoriesKnown(directories) => {
                 self.on_directories_known(widgets, sender.clone(), directories)
             }
@@ -495,6 +557,18 @@ impl Component for ContactsPage {
                 self.on_add_to_group(sender.clone(), group, person)
             }
             ContactsPageInput::ImportContacts => self.on_import_contacts(sender.clone()),
+            ContactsPageInput::ImportThunderbird => {
+                let _ = sender.output(ContactsPageOutput::ImportThunderbird {
+                    book: self.import_book(),
+                });
+                Flow::Continue(())
+            }
+            ContactsPageInput::ImportFromMail => {
+                let _ = sender.output(ContactsPageOutput::ImportFromMail {
+                    book: self.import_book(),
+                });
+                Flow::Continue(())
+            }
             ContactsPageInput::CancelEdit => self.on_cancel_edit(widgets, sender.clone()),
             ContactsPageInput::SaveEdit => self.on_save_edit(widgets, sender.clone()),
             ContactsPageInput::OpenInGnome(idx) => self.on_open_in_gnome(idx),
@@ -511,6 +585,7 @@ impl Component for ContactsPage {
                 self.on_open_photo(sender.clone(), name, data)
             }
             ContactsPageInput::DeleteConfirmed(keys) => {
+                self.reading = false;
                 self.on_delete_confirmed(widgets, sender.clone(), keys)
             }
         };

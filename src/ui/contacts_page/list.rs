@@ -27,7 +27,6 @@ impl ContactsPage {
     ) {
         let started = std::time::Instant::now();
         self.publish_tree(sender);
-        self.sync_book_picker(widgets);
         // What a row dragged from the list carries.
         self.drag.borrow_mut().keys = self
             .contacts
@@ -644,7 +643,7 @@ impl ContactsPage {
                 );
             });
             actions.append(&add);
-            let move_btn = pill(&i18n("Move to…"));
+            let move_btn = pill(&i18n("Move To…"));
             move_btn.set_tooltip_text(Some(&i18n("Move to another address book")));
             move_btn.set_sensitive(choices.can_move);
             let (people, s) = (chosen.clone(), sender.input_sender().clone());

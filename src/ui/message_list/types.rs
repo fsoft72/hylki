@@ -104,6 +104,8 @@ pub(crate) enum MessageListInput {
     /// Whether a conversation's row speaks for the newest message anywhere in
     /// the account, the replies you sent included (#236).
     SetThreadRowNewest(bool),
+    /// Whether a conversation's row names everyone who wrote in it (#752).
+    SetThreadSenders(bool),
     /// Gmail's keys (#392): Enter on a row the cursor is on opens it in the
     /// reader rather than a window of its own.
     SetGmailKeys(bool),
@@ -119,6 +121,8 @@ pub(crate) enum MessageListInput {
     PointerPressed {
         extend: bool,
     },
+    /// A plain click or tap on a row ended, away from the row's buttons.
+    RowTapped,
     /// File the selected rows into `dest`, a conversation's row with all
     /// of it (the picker's answer for a selection, #392).
     MoveSelectedTo {
@@ -242,8 +246,12 @@ pub(crate) enum MessageListInput {
     /// Change the search scope (all folders vs. the current folder).
     SetScope(SearchScope),
     /// The account an "All folders" search keeps to, `None` for every
-    /// account: the view's own, sent with each view (#649).
-    SetSearchAccount(Option<u32>),
+    /// account: the view's own, sent with each view (#649). `lone`: it is
+    /// the only account Hylki has (#699).
+    SetSearchAccount {
+        account: Option<u32>,
+        lone: bool,
+    },
     /// Replace the cross-folder search pool (all folders, all accounts). Sent by
     /// the app when a search begins; cleared to empty when it ends. The
     /// pool's [`search_text_of`], worked out where the pool was put together,
@@ -426,6 +434,8 @@ pub(crate) enum MessageListInput {
     SetSwipeReversed(bool),
     /// Turn the swipe gesture on or off (#92).
     SetSwipeEnabled(bool),
+    /// The buttons rows show on hover, none to show none.
+    SetHoverActions(Vec<crate::config::HoverAction>),
     /// How far a trackpad two-finger swipe has to travel to fire the action.
     SetSwipeSensitivity(f64),
     /// The list shows Trash or Junk: menus offer "Move to Inbox" (#138).
@@ -472,6 +482,9 @@ pub(crate) enum MessageListOutput {
     /// The view the app asked to be shown as kept was not: send its
     /// messages.
     ViewMissed,
+    /// A row was clicked or tapped open: the phone layout goes to the
+    /// reader (#728).
+    Tapped,
     /// A message was opened. `thread` is the conversation to render (just
     /// `message` when it is not one). `solo` marks the deliberate case: the user
     /// picked one reply *inside* a conversation shown in the list, and wants

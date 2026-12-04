@@ -251,6 +251,10 @@ pub(crate) enum MailRequest {
     /// Settings page. Always answered with [`WorkerEvent::Quota`], `None` when
     /// the server gives no figure.
     Quota,
+    /// How many messages the folder `path` holds on the server, for the
+    /// Empty Trash / Empty Junk question (#676). Always answered with
+    /// [`WorkerEvent::FolderCounted`], `None` when the server gives no number.
+    CountFolder { path: String },
     /// Bring every folder's cached keywords in line with the server (#166):
     /// a tag set or cleared on another device reaches the tag views here
     /// without the folder it sits in being opened. `keywords` are the
@@ -377,6 +381,11 @@ pub(crate) struct OutgoingMessage {
     /// Encrypt to every recipient's key (and the sender's): multipart/encrypted,
     /// signed inside when `sign` is set too.
     pub(crate) encrypt: bool,
+    /// Sign with the S/MIME certificate for the From address (#478), when
+    /// neither `sign` nor `encrypt` is set. Only a composer sets it, from
+    /// the account's choice: mail sent with nobody at the keyboard (a
+    /// filter's forward, a receipt) would wait on a passphrase prompt.
+    pub(crate) smime_sign: bool,
     /// Send Later (#145): unix seconds to send at. `None` sends now. A time
     /// already past sends now too.
     pub(crate) send_at: Option<i64>,
@@ -462,6 +471,9 @@ pub(crate) enum WorkerEvent {
     CopyProgress {
         left: usize,
     },
+    /// A message's copy went to On This Computer's Sent, the account having
+    /// nowhere on its server for it (#678).
+    SentFiledHere,
     Messages {
         folder_id: u32,
         messages: Vec<Message>,
@@ -521,6 +533,8 @@ pub(crate) enum WorkerEvent {
     KeywordsFound(Vec<KeywordFinding>),
     /// The answer to [`MailRequest::Quota`].
     Quota(Option<MailboxQuota>),
+    /// The answer to [`MailRequest::CountFolder`].
+    FolderCounted { path: String, count: Option<u32> },
     /// The answer to [`MailRequest::RefreshKeywords`]: the folders whose
     /// cached keywords changed (empty when nothing did).
     KeywordsSynced {
@@ -556,6 +570,9 @@ pub(crate) enum WorkerEvent {
     FolderUnread {
         folder_id: u32,
         unread: u32,
+        /// Every message in the folder (#720), where the same check counted
+        /// them; `None` where it did not.
+        total: Option<u32>,
     },
     /// The same, from a per-folder IDLE watcher ([`watch_folder`]), which knows
     /// its folder only by path: folder ids are positional and shift when the
@@ -564,6 +581,7 @@ pub(crate) enum WorkerEvent {
     FolderUnreadByPath {
         path: String,
         unread: u32,
+        total: Option<u32>,
     },
     /// How many messages the Snoozed folder `path` holds (#542), snoozed
     /// here or by another computer, read by the same checks that recount
@@ -729,6 +747,9 @@ pub(crate) enum WorkerEvent {
         text: String,
         connectivity: bool,
     },
+    /// The worker panicked and is gone: nothing it was asked will be
+    /// answered (#684).
+    Stopped,
 }
 
 impl WorkerEvent {

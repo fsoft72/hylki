@@ -25,15 +25,18 @@ mod open;
 mod outbox;
 mod pgp_peers;
 mod schema;
+mod sent_copies;
 mod smart;
 mod text_index;
 mod thread_members;
 mod threads;
 
+pub(crate) use addresses::AddressScope;
 pub(crate) use assistant::{MailScope, ScopedFolder};
 pub(crate) use gallery::*;
 pub(crate) use local_copies::CopyKey;
 pub(crate) use messages::*;
+pub(crate) use smart::TagMarks;
 pub(crate) use text_index::body_text;
 
 #[cfg(test)]

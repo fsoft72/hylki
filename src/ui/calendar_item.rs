@@ -12,6 +12,7 @@ use gtk::glib;
 
 use crate::calendar::{Found, Item, ItemKind, Source, When};
 use crate::i18n::{i18n, ni18n_f};
+use crate::ui::contacts_page::book_label_factory;
 
 /// The width of the dialog's form, in pixels.
 const FORM_WIDTH: i32 = 400;
@@ -44,7 +45,7 @@ pub(crate) fn show(
         ItemKind::Event => i18n("New Event"),
         ItemKind::Task => i18n("New Task"),
     };
-    let dialog = adw::MessageDialog::new(Some(parent), Some(&heading), None);
+    let dialog = crate::ui::dialog::message_dialog(Some(parent), Some(&heading), None);
     dialog.add_response("cancel", &i18n("Cancel"));
     // With nothing in EDS the item goes to the calendar application, which
     // asks again; the button says where it is going.
@@ -83,6 +84,10 @@ pub(crate) fn show(
         });
         let labels: Vec<&str> = sources.iter().map(|s| s.name.as_str()).collect();
         row.set_model(Some(&gtk::StringList::new(&labels)));
+        // The stock popup cuts a calendar's name short, and two Google
+        // calendars named by address differ only in the part it cuts (#685).
+        row.set_factory(Some(&book_label_factory(true)));
+        row.set_list_factory(Some(&book_label_factory(false)));
         if let Some(i) = sources.iter().position(|s| s.uid == start.last_source) {
             row.set_selected(i as u32);
         }
@@ -110,7 +115,7 @@ pub(crate) fn show(
     scroller.add_css_class("card");
     scroller.set_overflow(gtk::Overflow::Hidden);
     scroller.set_child(Some(&notes));
-    let notes_label = gtk::Label::new(Some(&i18n("Notes")));
+    let notes_label = gtk::Label::new(Some(&i18n("Note")));
     notes_label.set_halign(gtk::Align::Start);
     notes_label.add_css_class("heading");
 
@@ -218,7 +223,7 @@ fn event_rows(
 
 /// The alarms offered, in minutes before the start, the ones GNOME Calendar
 /// offers and one at the start itself.
-const ALARMS: [Option<u32>; 10] = [
+pub(crate) const ALARMS: [Option<u32>; 10] = [
     None,
     Some(0),
     Some(5),
@@ -232,19 +237,20 @@ const ALARMS: [Option<u32>; 10] = [
 ];
 
 /// When one of the event's alarms goes off, `last` picked first.
-fn alarm_row(title: &str, last: Option<u32>) -> adw::ComboRow {
+pub(crate) fn alarm_row(title: &str, last: Option<u32>) -> adw::ComboRow {
     let labels: Vec<String> = ALARMS.iter().map(|a| alarm_label(*a)).collect();
     let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
     let row = adw::ComboRow::new();
     row.set_title(title);
     row.set_model(Some(&gtk::StringList::new(&labels)));
+    row.set_list_factory(Some(&book_label_factory(false)));
     if let Some(i) = ALARMS.iter().position(|a| *a == last) {
         row.set_selected(i as u32);
     }
     row
 }
 
-fn alarm_label(alarm: Option<u32>) -> String {
+pub(crate) fn alarm_label(alarm: Option<u32>) -> String {
     const DAY: u32 = 24 * 60;
     let Some(m) = alarm else {
         return i18n("None");
@@ -358,23 +364,25 @@ fn next_hour() -> DateTime<Local> {
 /// A day on a button that opens a calendar, and a time on one that opens
 /// an hour and a minute: side by side, they leave the row its title.
 #[derive(Clone)]
-struct Moment {
+pub(crate) struct Moment {
     date: Rc<Cell<NaiveDate>>,
     button: gtk::MenuButton,
     calendar: gtk::Calendar,
     hour: gtk::SpinButton,
     minute: gtk::SpinButton,
     /// The time's button, hidden for a whole day.
-    time: gtk::MenuButton,
+    pub(crate) time: gtk::MenuButton,
 }
 
 impl Moment {
-    fn new(at: DateTime<Local>) -> Self {
+    pub(crate) fn new(at: DateTime<Local>) -> Self {
         let calendar = gtk::Calendar::new();
+        crate::ui::flat_calendar::style(&calendar);
         let popover = gtk::Popover::new();
         popover.set_child(Some(&calendar));
         let button = gtk::MenuButton::new();
         button.set_popover(Some(&popover));
+        crate::ui::context_menu::sheet_on_phone(&button);
         button.set_valign(gtk::Align::Center);
         let spin = |max: f64, step: f64| {
             let s = gtk::SpinButton::with_range(0.0, max, step);
@@ -396,6 +404,7 @@ impl Moment {
         time_popover.set_child(Some(&spins));
         let time = gtk::MenuButton::new();
         time.set_popover(Some(&time_popover));
+        crate::ui::context_menu::sheet_on_phone(&time);
         time.set_valign(gtk::Align::Center);
         let m = Moment {
             date: Rc::new(Cell::new(at.date_naive())),
@@ -418,12 +427,12 @@ impl Moment {
             {
                 me.show_date(day);
             }
-            popover.popdown();
+            crate::ui::context_menu::popdown(&popover);
         });
         m
     }
 
-    fn row(&self, title: &str) -> adw::ActionRow {
+    pub(crate) fn row(&self, title: &str) -> adw::ActionRow {
         let row = adw::ActionRow::new();
         row.set_title(title);
         // A title too long even so ends in an ellipsis rather than breaking
@@ -437,7 +446,7 @@ impl Moment {
     }
 
     /// The moment shown, in local time; `None` for a time the clocks skip.
-    fn at(&self) -> Option<DateTime<Local>> {
+    pub(crate) fn at(&self) -> Option<DateTime<Local>> {
         let t = self.date.get().and_hms_opt(
             self.hour.value_as_int() as u32,
             self.minute.value_as_int() as u32,
@@ -446,7 +455,7 @@ impl Moment {
         Local.from_local_datetime(&t).earliest()
     }
 
-    fn set(&self, at: DateTime<Local>) {
+    pub(crate) fn set(&self, at: DateTime<Local>) {
         self.hour.set_value(at.hour() as f64);
         self.minute.set_value(at.minute() as f64);
         self.show_date(at.date_naive());
@@ -476,7 +485,7 @@ impl Moment {
     }
 
     /// `f` runs whenever the day, the hour or the minute changes.
-    fn connect_changed(&self, f: impl Fn() + 'static) {
+    pub(crate) fn connect_changed(&self, f: impl Fn() + 'static) {
         let f = Rc::new(f);
         let g = f.clone();
         self.calendar.connect_day_selected(move |_| g());

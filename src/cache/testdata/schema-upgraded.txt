@@ -111,6 +111,8 @@ CREATE TABLE folders (
     unread     INTEGER NOT NULL,
     ord        INTEGER NOT NULL,
     childless  INTEGER NOT NULL DEFAULT 0,
+    id         INTEGER NOT NULL DEFAULT 0,
+    total      INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (account_id, path)
 )
 
@@ -240,6 +242,18 @@ CREATE TABLE sender_checks (
     authority   TEXT,
     from_domain TEXT NOT NULL DEFAULT '',
     PRIMARY KEY (account_id, folder_path, uid)
+)
+
+table sent_copies
+CREATE TABLE sent_copies (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    account_id  INTEGER NOT NULL,
+    raw         BLOB    NOT NULL,
+    reply_path  TEXT,
+    sent_path   TEXT,
+    queued_at   INTEGER NOT NULL,
+    attempts    INTEGER NOT NULL DEFAULT 1,
+    last_error  TEXT    NOT NULL DEFAULT ''
 )
 
 index sqlite_autoindex_addresses_1

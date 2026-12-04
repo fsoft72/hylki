@@ -85,6 +85,7 @@ fn account_identities(
         .filter(|from| *from != label);
     let pgp_key = cfg.and_then(|c| c.pgp_key.clone());
     let sign_default = cfg.is_some_and(|c| c.sign_by_default);
+    let smime_sign = cfg.is_some_and(|c| c.smime_sign);
     let autocrypt_mutual = cfg.is_some_and(|c| c.autocrypt && c.autocrypt_mutual);
     let mut identities = vec![ComposeAccount {
         id,
@@ -94,6 +95,7 @@ fn account_identities(
         email: email.to_string(),
         pgp_key: pgp_key.clone(),
         sign_default,
+        smime_sign,
         autocrypt_mutual,
         alias_from: None,
         signed_as,
@@ -117,6 +119,7 @@ fn account_identities(
             email: addr,
             pgp_key: pgp_key.clone(),
             sign_default,
+            smime_sign,
             autocrypt_mutual,
             alias_from: Some(display),
             signed_as: None,
@@ -151,6 +154,7 @@ fn account_identities(
             email: addr.clone(),
             pgp_key: pgp_key.clone(),
             sign_default,
+            smime_sign,
             autocrypt_mutual,
             alias_from: Some(display),
             signed_as: None,
@@ -160,8 +164,9 @@ fn account_identities(
     identities
 }
 
-/// Default identity: for a reply, whichever of the account's addresses
-/// the original was sent to — mail to an alias is answered as the alias.
+/// Default identity: for a reply or a forward (#157), whichever of the
+/// account's addresses the original was sent to — mail to an alias is
+/// answered or sent on as the alias.
 /// For a new message, the default sender chosen in Settings (#157), if
 /// it is one of this account's addresses. Otherwise (and when nothing
 /// matches) the alias the account marks as its default, else the
@@ -268,14 +273,21 @@ impl AppModel {
         if want.is_empty() {
             return (fallback, prefill);
         }
-        let owner = self.config.iter().enumerate().find(|(_, c)| {
+        // A JMAP server's own identity can be the default too (#742).
+        let on_server = |idx: usize| {
+            self.server_identities
+                .get(&(idx as u32 + 1))
+                .is_some_and(|ids| ids.iter().any(|(_, a)| a.eq_ignore_ascii_case(want)))
+        };
+        let owner = self.config.iter().enumerate().find(|(idx, c)| {
             c.enabled
                 && (c.email.eq_ignore_ascii_case(want)
                     || c.aliases.iter().any(|al| {
                         crate::config::split_identity(&al.identity)
                             .1
                             .eq_ignore_ascii_case(want)
-                    }))
+                    })
+                    || on_server(*idx))
         });
         match owner {
             Some((idx, _)) => {
@@ -366,6 +378,7 @@ impl AppModel {
                     AppMsg::DiscardAutosave { id, origin }
                 }
                 ComposeOutput::DeleteDraft { id, origin } => AppMsg::DeleteDraft { id, origin },
+                ComposeOutput::Discarded(message) => AppMsg::ComposeDiscarded(message),
                 ComposeOutput::ToggleWindow(id) => AppMsg::ComposeToggleWindow(id),
                 ComposeOutput::Close(id) => AppMsg::ComposeClosed(id),
                 ComposeOutput::History { id, undo, redo } => {
@@ -379,7 +392,7 @@ impl AppModel {
             })
     }
 
-    /// Host a compose pane in a fresh standalone window, transient for the app.
+    /// Host a compose pane in a fresh standalone window.
     pub(super) fn compose_window_host(
         &self,
         content: &impl IsA<gtk::Widget>,
@@ -406,8 +419,8 @@ impl AppModel {
             .default_width(720)
             .default_height(760)
             .title(i18n("New Message"))
-            .transient_for(&self.window)
             .build();
+        self.stack_compose_window(&win);
         win.set_content(Some(content));
         win.add_controller(palette_key(sender));
         win.add_controller(crate::ui::close_key());
@@ -422,6 +435,23 @@ impl AppModel {
             }
         });
         win
+    }
+
+    /// The desktop keeps a transient window above its parent, so a compose
+    /// window has the main window as parent only when that is asked for
+    /// (#729). Without it, the main window can come in front while writing.
+    fn stack_compose_window(&self, win: &adw::Window) {
+        let parent = self.compose_window_above.then_some(&self.window);
+        win.set_transient_for(parent);
+    }
+
+    /// Every open compose window follows the setting at once.
+    pub(super) fn restack_compose_windows(&self) {
+        let windows = self.composers.iter().map(|h| &h.window);
+        let reader = self.reader_compose.iter().filter_map(|r| r.window.as_ref());
+        for win in windows.chain(reader) {
+            self.stack_compose_window(win);
+        }
     }
 }
 

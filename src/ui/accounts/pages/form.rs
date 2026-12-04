@@ -1,5 +1,6 @@
 //! The account editor's form: the account and its servers, appearance,
-//! aliases, signatures, syncing, Microsoft 365, folders and OpenPGP.
+//! aliases, signatures, syncing, Microsoft 365, folders, and OpenPGP and
+//! S/MIME (`encryption`).
 //! Filled and read by `form`, wired by `setup`.
 
 use adw::prelude::*;
@@ -8,6 +9,8 @@ use relm4::prelude::*;
 use super::super::form::{REPLY_COPIES_HINT, SENT_COPY_HINT};
 use super::super::{AccountsInput, AccountsWindow};
 use crate::i18n::i18n;
+
+mod encryption;
 
 /// The page, and the widgets on it that the panel reaches later.
 #[derive(Debug)]
@@ -65,6 +68,7 @@ pub(in crate::ui::accounts) struct EditorForm {
     pub(in crate::ui::accounts) signatures_group: adw::PreferencesGroup,
     pub(in crate::ui::accounts) syncing_group: adw::PreferencesGroup,
     pub(in crate::ui::accounts) openpgp_group: adw::PreferencesGroup,
+    pub(in crate::ui::accounts) smime_group: adw::PreferencesGroup,
     pub(in crate::ui::accounts) sig_choice_row: adw::ComboRow,
     pub(in crate::ui::accounts) sig_name_row: adw::EntryRow,
     pub(in crate::ui::accounts) sig_sender_row: adw::EntryRow,
@@ -101,11 +105,13 @@ pub(in crate::ui::accounts) struct EditorForm {
     pub(in crate::ui::accounts) hide_subject_row: adw::SwitchRow,
     pub(in crate::ui::accounts) autocrypt_row: adw::SwitchRow,
     pub(in crate::ui::accounts) autocrypt_mutual_row: adw::SwitchRow,
+    pub(in crate::ui::accounts) smime_sign_row: adw::SwitchRow,
     pub(in crate::ui::accounts) keyring_note: gtk::Label,
 }
 
 impl EditorForm {
     pub(in crate::ui::accounts) fn build(sender: &ComponentSender<AccountsWindow>) -> Self {
+        let encryption = encryption::Encryption::build();
         relm4::view! {
             page = adw::PreferencesPage {
                 // GNOME Online Accounts owns this account's servers and
@@ -135,7 +141,7 @@ impl EditorForm {
 
                     #[name = "goa_enabled_row"]
                     adw::SwitchRow {
-                        set_title: &i18n("Show in Hylki"),
+                        set_title: &i18n("Use this account"),
                         set_subtitle: &i18n("Off returns it to the import list. It stays in GNOME Online Accounts."),
                         connect_active_notify[sender] => move |row| {
                             sender.input_sender().emit(AccountsInput::ToggleCurrentEnabled(row.is_active()));
@@ -208,29 +214,29 @@ impl EditorForm {
                         connect_selected_notify => AccountsInput::ProviderChanged,
                     },
                     #[name = "name_row"]
-                    adw::EntryRow { set_title: &i18n("Display Name") },
+                    adw::EntryRow { set_title: &i18n("Display name") },
                     #[name = "email_row"]
                     adw::EntryRow {
-                        set_title: &i18n("Email Address"),
+                        set_title: &i18n("Email address"),
                         set_input_purpose: gtk::InputPurpose::Email,
                     },
                     #[name = "protocol_row"]
                     adw::ComboRow {
-                        set_title: &i18n("Incoming Protocol"),
+                        set_title: &i18n("Incoming protocol"),
                         connect_selected_notify => AccountsInput::ProtocolChanged,
                     },
                     #[name = "host_row"]
-                    adw::EntryRow { set_title: &i18n("Incoming Server") },
+                    adw::EntryRow { set_title: &i18n("Incoming server") },
                     #[name = "port_row"]
                     adw::EntryRow {
                         set_title: &i18n("Port (IMAP 993 / POP3 995)"),
                         set_input_purpose: gtk::InputPurpose::Digits,
                     },
                     #[name = "smtp_row"]
-                    adw::EntryRow { set_title: &i18n("SMTP Server (optional)") },
+                    adw::EntryRow { set_title: &i18n("SMTP server (optional)") },
                     #[name = "smtp_port_row"]
                     adw::EntryRow {
-                        set_title: &i18n("SMTP Port (default 587)"),
+                        set_title: &i18n("SMTP port (default 587)"),
                         set_input_purpose: gtk::InputPurpose::Digits,
                     },
                     #[name = "user_row"]
@@ -350,9 +356,9 @@ impl EditorForm {
                         set_subtitle: &i18n("Off uses the credentials above."),
                     },
                     #[name = "smtp_user_row"]
-                    adw::EntryRow { set_title: &i18n("SMTP Username") },
+                    adw::EntryRow { set_title: &i18n("SMTP username") },
                     #[name = "smtp_pass_row"]
-                    adw::PasswordEntryRow { set_title: &i18n("SMTP Password") },
+                    adw::PasswordEntryRow { set_title: &i18n("SMTP password") },
                     #[name = "tls_mismatch_row"]
                     adw::SwitchRow {
                         set_title: &i18n("Accept a certificate for another name"),
@@ -490,12 +496,6 @@ impl EditorForm {
                         add_suffix = &gtk::MenuButton {
                             set_valign: gtk::Align::Center,
                             set_label: &i18n("Choose…"),
-                            #[wrap(Some)]
-                            set_popover = &gtk::EmojiChooser {
-                                connect_emoji_picked[sender] => move |_, text| {
-                                    sender.input_sender().emit(AccountsInput::SetEmoji(text.to_string()));
-                                },
-                            },
                         },
                         #[name = "emoji_clear_btn"]
                         add_suffix = &gtk::Button {
@@ -604,7 +604,7 @@ impl EditorForm {
                         add_suffix = &gtk::Button {
                             set_icon_name: "user-trash-symbolic",
                             set_valign: gtk::Align::Center,
-                            set_tooltip_text: Some(&i18n("Delete Signature")),
+                            set_tooltip_text: Some(&i18n("Delete signature")),
                             add_css_class: "flat",
                             connect_clicked => AccountsInput::SigDelete,
                         },
@@ -613,7 +613,7 @@ impl EditorForm {
                     adw::EntryRow {
                         set_title: &i18n("Sender name"),
                         set_tooltip_text: Some(
-                            i18n("Replaces the account's name in From. Aliases keep their own.").as_str()
+                            i18n("Replaces the account’s name in From. Aliases keep their own.").as_str()
                         ),
                         connect_changed => AccountsInput::SigSenderRename,
                     },
@@ -658,7 +658,7 @@ impl EditorForm {
                     #[name = "clean_lists_row"]
                     adw::ComboRow {
                         set_title: &i18n("Move list mail to Trash"),
-                        set_subtitle: &i18n("Inbox mail with an unsubscribe link older than this gets trashed unless it's starred."),
+                        set_subtitle: &i18n("Inbox mail with an unsubscribe link older than this gets trashed unless it is starred."),
                     },
                     // Mail downloaded ahead of being opened (#536).
                     #[name = "offline_mail_row"]
@@ -675,7 +675,7 @@ impl EditorForm {
                     #[name = "copy_local_row"]
                     adw::SwitchRow {
                         set_title: &i18n("Copy mail to On This Computer"),
-                        set_subtitle: &i18n("Downloads copies of every message from every folder of this account to this computer (except Trash, Junk and Drafts) and stores them in On This Computer."),
+                        set_subtitle: &i18n("Leaves out Trash, Junk and Drafts."),
                     },
                 },
 
@@ -689,7 +689,7 @@ impl EditorForm {
 
                     adw::ActionRow {
                         set_title: &i18n("Maildir folders"),
-                        set_subtitle: &i18n("Evolution's On This Computer, Dovecot and other Maildir trees."),
+                        set_subtitle: &i18n("Evolution’s On This Computer, Dovecot and other Maildir trees."),
                         add_suffix = &gtk::Button {
                             set_label: &i18n("Choose…"),
                             set_valign: gtk::Align::Center,
@@ -698,7 +698,7 @@ impl EditorForm {
                     },
                     adw::ActionRow {
                         set_title: &i18n("Mbox files"),
-                        set_subtitle: &i18n("Thunderbird's folders and other mbox files."),
+                        set_subtitle: &i18n("Thunderbird’s folders and other mbox files."),
                         add_suffix = &gtk::Button {
                             set_label: &i18n("Choose…"),
                             set_valign: gtk::Align::Center,
@@ -728,12 +728,12 @@ impl EditorForm {
                     #[name = "directory_only_row"]
                     adw::SwitchRow {
                         set_title: &i18n("Suggest only from this account"),
-                        set_subtitle: &i18n("Suggestions come from the directory and this account's mail only."),
+                        set_subtitle: &i18n("Suggestions come from the directory and this account’s mail only."),
                     },
                     #[name = "graph_labels_row"]
                     adw::SwitchRow {
                         set_title: &i18n("Show sensitivity label names"),
-                        set_subtitle: &i18n("Shows a label's name when a message gives only its ID."),
+                        set_subtitle: &i18n("Shows a label’s name when a message gives only its ID."),
                         connect_active_notify[sender] => move |row| {
                             sender.input_sender().emit(AccountsInput::SetGraphLabels(row.is_active()));
                         },
@@ -752,7 +752,7 @@ impl EditorForm {
 
                 // Its own folder order, or Settings → Sidebar's.
                 add = &adw::PreferencesGroup {
-                    set_title: &i18n("Folder Order"),
+                    set_title: &i18n("Folder order"),
                     set_description: Some(
                         i18n("Also in the right-click menu of its Folders heading.").as_str()
                     ),
@@ -775,7 +775,7 @@ impl EditorForm {
                 add = &adw::PreferencesGroup {
                     set_title: &i18n("Special Folders"),
                     set_description: Some(
-                        i18n("Follows the server's own markings unless you pick a folder. Nothing already on the server moves.").as_str()
+                        i18n("Follows the server’s own markings unless you pick a folder. Nothing already on the server moves.").as_str()
                     ),
 
                     #[name = "folder_sent_row"]
@@ -847,47 +847,9 @@ impl EditorForm {
                     },
                 },
 
-                // OpenPGP (#133): which of the user's keys this
-                // account signs and decrypts with.
-                #[name = "openpgp_group"]
-                add = &adw::PreferencesGroup {
-                    set_title: &i18n("OpenPGP"),
-                    set_description: Some(
-                        i18n("Keys are managed under OpenPGP in the sidebar.").as_str()
-                    ),
-                    #[name = "pgp_key_row"]
-                    adw::ComboRow {
-                        set_title: &i18n("Key"),
-                        set_subtitle: &i18n("Automatic uses the key whose address matches."),
-                    },
-                    // For an account whose mail is always signed
-                    // (#267): the composer's toggle starts on,
-                    // and still turns it off for one message.
-                    #[name = "sign_default_row"]
-                    adw::SwitchRow {
-                        set_title: &i18n("Sign messages by default"),
-                    },
-                    // Protected headers (#493): on, an encrypted
-                    // message says "..." where its subject would be.
-                    #[name = "hide_subject_row"]
-                    adw::SwitchRow {
-                        set_title: &i18n("Hide the subject of encrypted mail"),
-                        set_subtitle: &i18n("Only the recipients see the subject. Others see \"...\"."),
-                    },
-                    // Autocrypt Level 1: the key goes out with the mail,
-                    // and keys that come in that way are kept apart from
-                    // the user's keyring.
-                    #[name = "autocrypt_row"]
-                    adw::SwitchRow {
-                        set_title: &i18n("Send your key with your mail"),
-                        set_subtitle: &i18n("Autocrypt. Keys others send this way are kept too."),
-                    },
-                    #[name = "autocrypt_mutual_row"]
-                    adw::SwitchRow {
-                        set_title: &i18n("Encrypt by default"),
-                        set_subtitle: &i18n("Mail to people who ask for the same is encrypted."),
-                    },
-                },
+                // OpenPGP and S/MIME, built in `encryption`.
+                add: &encryption.openpgp_group,
+                add: &encryption.smime_group,
 
                 // For a GOA-imported account this removes it from
                 // Hylki only — it stays in GNOME Online Accounts and
@@ -906,12 +868,13 @@ impl EditorForm {
                 },
             }
         }
-        // A preference for encryption means nothing without the key going
-        // out with the mail.
-        autocrypt_row
-            .bind_property("active", &autocrypt_mutual_row, "sensitive")
-            .sync_create()
-            .build();
+        // Made when first opened, not with the form: a chooser draws every
+        // emoji there is, and held about 190 MB from the moment the Settings
+        // window was built, whether or not anyone opened it.
+        let emoji_sender = sender.input_sender().clone();
+        crate::ui::emoji::lazy_button(&emoji_btn, move |emoji| {
+            emoji_sender.emit(AccountsInput::SetEmoji(emoji.to_string()));
+        });
         Self {
             page,
             provider_mark,
@@ -965,7 +928,8 @@ impl EditorForm {
             aliases_list,
             signatures_group,
             syncing_group,
-            openpgp_group,
+            openpgp_group: encryption.openpgp_group,
+            smime_group: encryption.smime_group,
             sig_choice_row,
             sig_name_row,
             sig_sender_row,
@@ -997,11 +961,12 @@ impl EditorForm {
             folder_snoozed_row,
             hidden_list,
             hidden_empty,
-            pgp_key_row,
-            sign_default_row,
-            hide_subject_row,
-            autocrypt_row,
-            autocrypt_mutual_row,
+            pgp_key_row: encryption.pgp_key_row,
+            sign_default_row: encryption.sign_default_row,
+            hide_subject_row: encryption.hide_subject_row,
+            autocrypt_row: encryption.autocrypt_row,
+            autocrypt_mutual_row: encryption.autocrypt_mutual_row,
+            smime_sign_row: encryption.smime_sign_row,
             keyring_note,
         }
     }

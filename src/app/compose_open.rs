@@ -109,7 +109,7 @@ impl AppModel {
         tracing::debug!(target: "hylki::drafts", "draft {} not kept yet: fetching it", m.uid);
         // Not kept yet: the reader says it is loading while the bytes come,
         // rather than leave what it showed before.
-        if inline && self.reading_pane == config::ReadingPane::Right {
+        if inline && self.pane() == config::ReadingPane::Right {
             self.show_message(Some(m.clone()), true);
         }
         let token = self.next_transfer;
@@ -274,7 +274,7 @@ impl AppModel {
         prefill.template =
             self.folder_kind(m.account_id, m.folder_id) == Some(FolderKind::Templates);
         let keeps_list = self.draft_keeps_list.take() == Some((m.account_id, m.id));
-        if inline && self.reading_pane == config::ReadingPane::Right {
+        if inline && self.pane() == config::ReadingPane::Right {
             self.attachments.clear();
             self.attachments_loading = false;
             self.sync_attachment_drawer();
@@ -485,7 +485,14 @@ impl AppModel {
                 if let Some(m) = self.compose_target() {
                     self.open_reply(
                         m.account_id,
-                        self.reply_context(&m, reply_prefill(&m, &self.reply_header)),
+                        self.reply_context(
+                            &m,
+                            reply_prefill(
+                                &m,
+                                &self.own_identities(m.account_id),
+                                &self.reply_header,
+                            ),
+                        ),
                         (m.account_id, m.id),
                         &sender,
                     );
@@ -524,7 +531,11 @@ impl AppModel {
                 WindowCompose::Reply | WindowCompose::ReplyAll => {
                     if let Some(m) = self.compose_target() {
                         let prefill = if what == WindowCompose::Reply {
-                            reply_prefill(&m, &self.reply_header)
+                            reply_prefill(
+                                &m,
+                                &self.own_identities(m.account_id),
+                                &self.reply_header,
+                            )
                         } else {
                             reply_all_prefill(
                                 &m,

@@ -103,6 +103,11 @@ pub(crate) struct Compose {
     pub(super) from_encrypted: bool,
     /// Ask for a read receipt (#520).
     pub(super) request_receipt: bool,
+    /// S/MIME (#478): sign this message, as its account says until the
+    /// user unticks it; the Send menu's check for it.
+    pub(super) smime: bool,
+    pub(super) smime_touched: bool,
+    pub(super) smime_check: gtk::CheckButton,
     /// How important the message is marked (#563).
     pub(super) importance: crate::models::Importance,
     /// The OpenPGP send check is running on a worker thread.
@@ -144,6 +149,8 @@ pub(crate) struct Compose {
     /// The body's zoom, shown at the start of the format bar while it is
     /// not 100%; see [`super::format::zoom_chip`].
     pub(super) zoom_chip: gtk::Label,
+    /// The editor's Light / Dark Mode switch; see [`super::format::theme_switch`].
+    pub(super) theme_switch: gtk::Box,
     /// The format chooser and preview toggle, which live at the end of the
     /// editor's formatting row rather than in the header.
     pub(super) format_btn: gtk::Button,

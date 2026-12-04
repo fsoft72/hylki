@@ -76,6 +76,9 @@ pub(super) enum PgpKeysInput {
     TrustConfirmed(String),
     /// Take back a Send Anyway, so Send asks about the key again.
     AskAgain(crate::config::AcceptedKey),
+    /// The identities keys can be made for, changed since the page was
+    /// built: an account or alias saved, a JMAP server's own (#742).
+    SetIdentities(Vec<(String, String)>),
 }
 
 #[derive(Debug)]
@@ -117,7 +120,6 @@ impl Component for PgpKeys {
                     #[name = "status_row"]
                     adw::ActionRow {
                         set_title: &i18n("GnuPG"),
-                        set_subtitle: &i18n("The same keyring the gpg command and other mail apps use."),
                     },
                 },
 
@@ -129,8 +131,8 @@ impl Component for PgpKeys {
                         i18n("Keys found here are kept apart from your keyring.").as_str()
                     ),
                     adw::SwitchRow {
-                        set_title: &i18n("Look up recipients' keys"),
-                        set_subtitle: &i18n("Each recipient's domain (WKD) learns that you write to them."),
+                        set_title: &i18n("Look up recipients’ keys"),
+                        set_subtitle: &i18n("Each recipient’s domain (WKD) learns that you write to them."),
                         set_active: crate::config::load_privacy().key_lookup,
                         connect_active_notify => move |row| {
                             let mut prefs = crate::config::load_privacy();
@@ -183,7 +185,7 @@ impl Component for PgpKeys {
 
                 #[name = "others_group"]
                 add = &adw::PreferencesGroup {
-                    set_title: &i18n("Other people's keys"),
+                    set_title: &i18n("Other people’s keys"),
                     set_description: Some(
                         i18n("Keys you encrypt to and check signatures with. Check a fingerprint with its owner before trusting it.").as_str()
                     ),
@@ -317,10 +319,19 @@ impl Component for PgpKeys {
             "No key of your own yet. Generate one for your address.",
         )));
         empty_own.add_css_class("dim-label");
+        // Wrapped, so a phone's narrow page keeps it inside the list.
+        empty_own.set_wrap(true);
+        empty_own.set_justify(gtk::Justification::Center);
+        empty_own.set_margin_start(12);
+        empty_own.set_margin_end(12);
         empty_own.set_margin_top(14);
         empty_own.set_margin_bottom(14);
         own_list.set_placeholder(Some(&empty_own));
         empty_others.add_css_class("dim-label");
+        empty_others.set_wrap(true);
+        empty_others.set_justify(gtk::Justification::Center);
+        empty_others.set_margin_start(12);
+        empty_others.set_margin_end(12);
         empty_others.set_margin_top(14);
         empty_others.set_margin_bottom(14);
         others_list.set_placeholder(Some(&empty_others));
@@ -331,6 +342,7 @@ impl Component for PgpKeys {
     fn update(&mut self, message: Self::Input, sender: ComponentSender<Self>, _root: &Self::Root) {
         match message {
             PgpKeysInput::Refresh => self.reload(&sender),
+            PgpKeysInput::SetIdentities(identities) => self.identities = identities,
             PgpKeysInput::SearchOthers(query) => {
                 self.others_query = query;
                 self.filter_others();
@@ -522,7 +534,7 @@ impl PgpKeys {
     #[allow(deprecated)] // adw::MessageDialog: AlertDialog would change how it looks
     fn generate_dialog(&self, sender: &ComponentSender<Self>) {
         let parent = relm4::main_application().active_window();
-        let dialog = adw::MessageDialog::new(
+        let dialog = crate::ui::dialog::message_dialog(
             parent.as_ref(),
             Some(&i18n("Generate a Key")),
             Some(&i18n("This will be kept in the GnuPG keyring. The passphrase is asked for when the key is used.")),
@@ -590,7 +602,7 @@ impl PgpKeys {
                 let parent = dialog.transient_for();
                 crate::ui::dialog::alert(
                     parent.as_ref(),
-                    &i18n("The passphrases differ"),
+                    &i18n("The Passphrases Differ"),
                     &i18n("Type the same passphrase twice."),
                 );
                 return;
@@ -733,7 +745,7 @@ impl PgpKeys {
         let parent = relm4::main_application().active_window();
         let (title, body) = if secret {
             (
-                i18n("Delete your key?"),
+                i18n("Delete Your Key?"),
                 i18n_f(
                     "{uid} will be removed, secret half included. Mail encrypted to it \
                      can never be read again, unless you have a backup of the key.",
@@ -742,11 +754,11 @@ impl PgpKeys {
             )
         } else {
             (
-                i18n("Remove this key?"),
+                i18n("Remove This Key?"),
                 i18n_f("{uid} will be removed from your keyring. It can be imported or fetched again later.", &[("uid", key.primary_uid())]),
             )
         };
-        let dialog = adw::MessageDialog::new(parent.as_ref(), Some(&title), Some(&body));
+        let dialog = crate::ui::dialog::message_dialog(parent.as_ref(), Some(&title), Some(&body));
         dialog.add_response("cancel", &i18n("Cancel"));
         dialog.add_response(
             "delete",
@@ -799,7 +811,7 @@ impl PgpKeys {
     #[allow(deprecated)] // adw::MessageDialog: AlertDialog would change how it looks
     fn on_fetch(&mut self, sender: &ComponentSender<Self>) {
         let parent = relm4::main_application().active_window();
-        let dialog = adw::MessageDialog::new(
+        let dialog = crate::ui::dialog::message_dialog(
             parent.as_ref(),
             Some(&i18n("Fetch a Key")),
             Some(&i18n("Looks the address up where its provider publishes keys (WKD), then on the keyservers.")),
@@ -856,11 +868,11 @@ impl PgpKeys {
             return;
         }
         let parent = relm4::main_application().active_window();
-        let dialog = adw::MessageDialog::new(
+        let dialog = crate::ui::dialog::message_dialog(
             parent.as_ref(),
-            Some(&i18n("Trust this key?")),
+            Some(&i18n("Trust This Key?")),
             Some(&i18n_f(
-                "Compare the fingerprint with the one {uid} gives you in person or another way. Trusting an unchecked key lets an impostor's signature pass.",
+                "Compare the fingerprint with the one {uid} gives you in person or another way. Trusting an unchecked key lets an impostor’s signature pass.",
                 &[("uid", key.primary_uid())],
             )),
         );

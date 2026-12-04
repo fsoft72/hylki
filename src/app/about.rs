@@ -86,10 +86,7 @@ fn about_identity(page: &gtk::Box) {
     if cfg!(feature = "beta") {
         let warn = gtk::Label::new(Some(
             i18n(
-                "This is a beta build for trying upcoming changes early. \
-             Expect bugs and instability — please report anything broken \
-             on GitHub. It shares your accounts and mail with the stable \
-             Hylki install.",
+                "This is a beta build for trying upcoming changes early. Expect bugs, and report anything broken on GitHub. It shares your accounts and mail with the stable install.",
             )
             .as_str(),
         ));
@@ -127,7 +124,6 @@ fn about_info_rows(page: &gtk::Box, nav: &adw::NavigationView, sender: &Componen
     // The thanks lists outgrew the main page, so they slide in like the notes.
     let credits_row = adw::ActionRow::builder()
         .title(i18n("Credits"))
-        .subtitle(i18n("Contributors and translators"))
         .activatable(true)
         .build();
     credits_row.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
@@ -177,7 +173,7 @@ fn about_links(page: &gtk::Box) {
     };
     links.append(&mk_row(&i18n("Website"), "https://hylki.hyprlab.co"));
     links.append(&mk_row(
-        &i18n("Report an issue or feature request"),
+        &i18n("Issues and Feature Requests"),
         "https://github.com/hyprlab/hylki/issues",
     ));
     links.append(&mk_row("Discord", "https://discord.gg/YfEJ4b6PFW"));
@@ -288,9 +284,9 @@ impl AppModel {
             .modal(false)
             .title(format!("{} {}", i18n("About"), crate::APP_NAME).as_str())
             .default_width(460)
-            // Remembered vertical size (tall by default) — resizing sticks
-            // across restarts via the save on close below.
-            .default_height(config::load_about_height())
+            // The height is set once the page is built (see
+            // `about_height`); a taller size the user gives it sticks across
+            // restarts via the save on close below.
             .build();
         win.connect_close_request(|w| {
             config::save_about_height(w.height());
@@ -336,6 +332,7 @@ impl AppModel {
         nav.add(&credits_page());
 
         win.set_content(Some(&nav));
+        win.set_default_size(460, self.about_height(&main_header, &clamp));
         win.present();
 
         // Screenshot hook: HYLKI_SHOWCASE_SCROLL runs the page down by that
@@ -350,6 +347,22 @@ impl AppModel {
                 vadj.set_value(vadj.lower() + (vadj.upper() - vadj.page_size()) * frac);
             });
         }
+    }
+
+    /// The About window's height: tall enough for the whole page without a
+    /// scroll bar, or the user's own taller size, but never past the
+    /// screen, where the page scrolls after all.
+    fn about_height(&self, header: &adw::HeaderBar, page: &adw::Clamp) -> i32 {
+        let header = header.measure(gtk::Orientation::Vertical, 460).1;
+        let page = page.measure(gtk::Orientation::Vertical, 460).1;
+        let screen = self
+            .window
+            .surface()
+            .and_then(|surface| surface.display().monitor_at_surface(&surface))
+            .map_or(i32::MAX, |monitor| monitor.geometry().height() - 48);
+        config::load_about_height()
+            .max(header + page)
+            .min(screen)
     }
 
     /// The messages the router sends here (see `AppModel::route`).

@@ -18,29 +18,35 @@ mod categories;
 mod csv_import;
 mod demo;
 mod details;
+mod duck;
 mod edit;
 mod eds_write;
 mod names;
 mod photos;
 mod read;
 mod registry;
+mod sent_names;
 mod vcard;
 
 pub(crate) mod carddav;
 pub(crate) mod contact_sources;
 pub(crate) mod directory;
+pub(crate) mod from_mail;
 pub(crate) mod graph_directory;
 pub(crate) mod import;
 pub(crate) mod local;
+pub(crate) mod thunderbird;
 
 pub(crate) use demo::*;
 pub(crate) use details::*;
+pub(crate) use duck::{duck_original, shown_addr, shown_duck};
 pub(crate) use edit::*;
 pub(crate) use eds_write::*;
 pub(crate) use names::*;
 pub(crate) use photos::*;
 pub(crate) use read::*;
 pub(crate) use registry::*;
+pub(crate) use sent_names::{load_sent_names, note_sent_names, recipient_name};
 pub(crate) use vcard::*;
 
 #[cfg(test)]

@@ -152,6 +152,9 @@ thread_local! {
     /// And each card's invitation banner (#223), the same way again.
     pub(super) static LIVE_INVITE: std::cell::RefCell<std::collections::HashMap<(u32, u32), String>> =
         std::cell::RefCell::new(std::collections::HashMap::new());
+    /// And each card's verification code banner.
+    pub(super) static LIVE_CODE: std::cell::RefCell<std::collections::HashMap<(u32, u32), String>> =
+        std::cell::RefCell::new(std::collections::HashMap::new());
     /// And each card's read receipt banner (#520).
     pub(super) static LIVE_RECEIPT: std::cell::RefCell<std::collections::HashMap<(u32, u32), String>> =
         std::cell::RefCell::new(std::collections::HashMap::new());
@@ -163,6 +166,10 @@ thread_local! {
     /// Each card's translation banner (#327), and the translation the card
     /// shows instead of its message, if it shows one. Empty in tests.
     pub(super) static LIVE_TRANSLATE: std::cell::RefCell<TranslationsShown> =
+        std::cell::RefCell::new(std::collections::HashMap::new());
+    /// The plain-text version a card shows in place of its HTML (#747).
+    /// Empty in tests.
+    pub(super) static LIVE_PLAIN: std::cell::RefCell<std::collections::HashMap<(u32, u32), String>> =
         std::cell::RefCell::new(std::collections::HashMap::new());
     /// Each card's folded bar (#326), already rendered. Empty in tests.
     pub(super) static LIVE_FOLDBAR: std::cell::RefCell<std::collections::HashMap<(u32, u32), String>> =
@@ -177,6 +184,11 @@ thread_local! {
     /// The cards showing a template (#360), which wear its banner. Empty in
     /// tests.
     pub(super) static LIVE_TEMPLATES: std::cell::RefCell<std::collections::HashSet<(u32, u32)>> =
+        std::cell::RefCell::new(std::collections::HashSet::new());
+    /// The messages filed in a Sent folder, whose headers show who the
+    /// mail went to without asking: the sender is only you (#724). Empty
+    /// in tests.
+    pub(super) static LIVE_SENT: std::cell::RefCell<std::collections::HashSet<(u32, u32)>> =
         std::cell::RefCell::new(std::collections::HashSet::new());
     /// Whether a translation service is set up, so cards offer Translate.
     pub(super) static LIVE_TRANSLATE_ON: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };

@@ -35,6 +35,8 @@ pub(crate) enum MessageViewInput {
     SetUnderSplit(bool),
     /// The "always show recipients" preference changed (re-render follows).
     SetAlwaysShowRecipients(bool),
+    /// Mail a little wider than the reader is fitted to it (#712).
+    SetFitWide(bool),
     /// The "single messages as cards" preference changed (re-render follows).
     SetSingleMessageCard(bool),
     /// Which messages of a conversation open folded (#326).
@@ -60,6 +62,8 @@ pub(crate) enum MessageViewInput {
     },
     /// The view came on screen (#332).
     Mapped,
+    /// The window was hidden to run in the background (#727).
+    Backgrounded,
     /// The OpenPGP chip's words on or off (#300), applied to the open
     /// document at once.
     SetPgpLabels(bool),
@@ -75,6 +79,9 @@ pub(crate) enum MessageViewInput {
         account_id: u32,
         id: u32,
     },
+    /// A picture in a message body was clicked: its address as the page
+    /// loaded it (`data:`, a lifted inline picture, or a cached remote one).
+    ShowImage(String),
     /// A card's attachment chip was clicked (open), its save button, or
     /// Space was pressed on it (#213, #625).
     AttachmentAction {
@@ -143,6 +150,17 @@ pub(crate) enum MessageViewInput {
         account_id: u32,
         id: u32,
     },
+    /// The card's Show Plain Text (#747): the message's plain-text version
+    /// to show in place of its HTML, or `None` to go back to the HTML.
+    ShowPlainText {
+        key: (u32, u32),
+        body: Option<String>,
+    },
+    /// Always display in plain text changed: every card goes back to its own body.
+    ForgetPlainText,
+    /// Ctrl+Shift+T: a card's other version, as its menu offers it; with
+    /// no key, the card selected or the newest.
+    TogglePlainText(Option<(u32, u32)>),
     /// Reader View on or off (the header's toggle): re-renders the whole
     /// conversation stripped to its content, or back as sent.
     SetReaderMode(bool),
@@ -487,6 +505,14 @@ pub(crate) enum MessageViewOutput {
         y: f64,
         hit: MenuHit,
     },
+    /// Ctrl+Shift+T on a card with another version: the app fetches it,
+    /// as the card menu's entry does.
+    PlainText {
+        message: Box<Message>,
+        entry: super::menu::PlainTextEntry,
+    },
+    /// Show this picture from a message body in the app's lightbox.
+    ShowImage(crate::models::Attachment),
     /// An email address in a card header was clicked — open a composer to it.
     ComposeTo(String),
     /// "Add to Contacts" picked on an address's right-click menu.

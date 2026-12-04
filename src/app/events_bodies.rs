@@ -324,6 +324,9 @@ impl AppModel {
             self.body_cache.insert(k, body.clone());
         }
         self.print_body_arrived(account_id, message_id, &body);
+        // The new-mail notification may be waiting on this body for a
+        // verification code.
+        self.offer_code_from_body(key, &body);
         self.resume_auto_forwards(account_id, message_id, key, false);
         if self.hand_body_to_waiter(account_id, message_id, &body, &sender) {
             return;
@@ -398,7 +401,10 @@ impl AppModel {
                 m.body = body.to_string();
                 self.open_reply(
                     m.account_id,
-                    self.reply_context(&m, reply_prefill(&m, &self.reply_header)),
+                    self.reply_context(
+                        &m,
+                        reply_prefill(&m, &self.own_identities(m.account_id), &self.reply_header),
+                    ),
                     (m.account_id, m.id),
                     sender,
                 );

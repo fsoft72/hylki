@@ -214,6 +214,7 @@ impl Compose {
             outbox_origin: self.outbox_origin,
             sign: self.sign,
             encrypt: self.encrypt,
+            smime_sign: self.smime,
             calendar: None,
             request_receipt: self.request_receipt,
             importance: self.importance,
@@ -270,6 +271,7 @@ impl Compose {
     /// Handles [`ComposeInput::AccountChanged`].
     pub(super) fn on_account_changed(&mut self, widgets: &ComposeWidgets) {
         self.follow_account_signing(widgets);
+        self.follow_account_smime(widgets);
         let idx = widgets.from_row.selected() as usize;
         // Another account may suggest from elsewhere: what a
         // directory answered for the last one is not kept.
@@ -325,16 +327,18 @@ impl Compose {
             widgets.sign_btn.set_active(true);
         }
         self.show_key_badges(widgets);
+        self.show_smime(widgets);
     }
 
     /// Handles [`ComposeInput::ToggleSign`].
-    pub(super) fn on_toggle_sign(&mut self, on: bool) {
+    pub(super) fn on_toggle_sign(&mut self, on: bool, widgets: &ComposeWidgets) {
         self.sign = on;
         // Anything but the composer's own setting is a choice for
         // this message, which a later From change must not undo.
         if self.sign_expected.take() != Some(on) {
             self.sign_touched = true;
         }
+        self.show_smime(widgets);
     }
 
     /// Handles [`ComposeInput::PgpChecked`].
@@ -355,7 +359,7 @@ impl Compose {
             Ok(check) => ask_unvouched(check, checked, widgets, sender),
             Err(problem) => {
                 let parent = widgets.to_row.root().and_downcast::<gtk::Window>();
-                alert(parent.as_ref(), &i18n("Cannot send with OpenPGP"), &problem);
+                alert(parent.as_ref(), &i18n("Cannot Send With OpenPGP"), &problem);
             }
         }
     }
@@ -391,7 +395,7 @@ impl Compose {
             Ok(from) => from,
             Err(why) => {
                 let parent = widgets.to_row.root().and_downcast::<gtk::Window>();
-                alert(parent.as_ref(), &i18n("Check the From address"), &why);
+                alert(parent.as_ref(), &i18n("Check the From Address"), &why);
                 return;
             }
         };
@@ -440,8 +444,8 @@ impl Compose {
         if !missing.is_empty() {
             self.rebuild_attachments(&widgets.attach_box, sender);
             let parent = widgets.to_row.root().and_downcast::<gtk::Window>();
-            alert(parent.as_ref(), &i18n("An attachment is missing"), &i18n_f(
-                "Hylki cannot read {names}. It was moved or deleted after it was attached. Remove it, or attach it again from where it is now.",
+            alert(parent.as_ref(), &i18n("An Attachment Is Missing"), &i18n_f(
+                "{names} cannot be read. It was moved or deleted after it was attached. Remove it, or attach it again from where it is now.",
                 &[("names", &missing.join(", "))],
             ));
             return false;
@@ -502,9 +506,24 @@ impl Compose {
         false
     }
 
-    /// Handles [`ComposeInput::SendBody`]: a message that mentions an
-    /// attachment it does not have is asked about first.
+    /// Handles [`ComposeInput::SendBody`]: a message without a subject is
+    /// asked about first (#726), then one that mentions an attachment it
+    /// does not have.
     pub(super) fn on_send_body(
+        &mut self,
+        fields: OutgoingFields,
+        widgets: &ComposeWidgets,
+        sender: &ComponentSender<Self>,
+    ) {
+        if self.asks_for_subject(&fields) {
+            self.ask_send_untitled(fields, widgets, sender);
+            return;
+        }
+        self.send_if_attached(fields, widgets, sender);
+    }
+
+    /// The attachment reminder, then the send.
+    pub(super) fn send_if_attached(
         &mut self,
         fields: OutgoingFields,
         widgets: &ComposeWidgets,
@@ -877,9 +896,9 @@ fn recipients_ok(widgets: &ComposeWidgets) -> bool {
                 &[("addr", &addr)],
             )
         } else {
-            i18n_f("“{addr}” is not an email address.", &[("addr", &addr)])
+            i18n_f("“{address}” is not an email address.", &[("address", &addr)])
         };
-        alert(parent.as_ref(), &i18n("Check the address"), &why);
+        alert(parent.as_ref(), &i18n("Check the Address"), &why);
         return false;
     }
     true

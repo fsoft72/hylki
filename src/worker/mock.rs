@@ -164,6 +164,14 @@ pub(super) async fn run_mock(
                     summaries: backend.thread_summaries(account_id, &groups),
                 });
             }
+            MailRequest::CountFolder { path } => {
+                let count = backend
+                    .folders(account_id)
+                    .into_iter()
+                    .find(|f| f.path == path)
+                    .map(|f| backend.messages(f.id).len() as u32);
+                emit(WorkerEvent::FolderCounted { path, count });
+            }
             MailRequest::LoadMessages { folder_id, .. }
             | MailRequest::SyncFolder { folder_id, .. } => {
                 let messages = backend.messages(folder_id);
@@ -302,6 +310,7 @@ pub(super) async fn run_mock(
                 emit(WorkerEvent::FolderUnread {
                     folder_id,
                     unread: 0,
+                    total: Some(0),
                 });
             }
             // The demo backend sends nothing, so its Outbox is always empty.
@@ -333,8 +342,14 @@ pub(super) async fn run_mock(
                 raw: crate::backend::demo_raw(uid)
                     .or_else(|| {
                         crate::backend::MockBackend::new().message(uid).map(|m| {
+                            let kind = if crate::mail::quote::body_is_plain_text(&m.body) {
+                                "plain"
+                            } else {
+                                "html"
+                            };
                             format!(
-                                "From: {} <{}>\r\nSubject: {}\r\nDate: {}\r\n\r\n{}\r\n",
+                                "From: {} <{}>\r\nSubject: {}\r\nDate: {}\r\n\
+                                 Content-Type: text/{kind}; charset=utf-8\r\n\r\n{}\r\n",
                                 m.from_name, m.from_addr, m.subject, m.date, m.body
                             )
                         })

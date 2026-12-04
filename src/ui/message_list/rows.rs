@@ -325,6 +325,20 @@ impl MessageList {
             .columns
             .contains(&crate::config::ListColumn::Correspondents)
             .then(|| self.people_of(key, &msgs));
+        // Everyone who wrote, for the name line (#752): this folder's own
+        // messages, whose unread names go bold, and the parts filed elsewhere.
+        let writers = if self.threading && self.thread_senders {
+            let mut all: Vec<(&Message, bool)> = msgs.iter().map(|m| (&**m, m.unread)).collect();
+            all.extend(
+                summary
+                    .iter()
+                    .flat_map(|s| s.members.iter())
+                    .map(|m| (m, false)),
+            );
+            super::writers::thread_writers(&all)
+        } else {
+            Vec::new()
+        };
         // `expanded_threads` stores toggles away from the default state. With
         // expansion disabled no thread ever opens in the list; the stored
         // toggles survive for when it is re-enabled.
@@ -369,6 +383,7 @@ impl MessageList {
             answered,
             forwarded,
             people,
+            writers,
             revealed: true,
             group: self.threading.then(|| key.clone()),
             ..Default::default()
@@ -860,6 +875,32 @@ impl MessageList {
                     gtk::gdk::ModifierType::CONTROL_MASK | gtk::gdk::ModifierType::SHIFT_MASK,
                 );
             let _ = s.send(MessageListInput::PointerPressed { extend });
+        });
+        // A plain click or tap that ends on a row, not on one of its
+        // buttons. Told in an idle: the row selects on the same release,
+        // after this capture-phase handler.
+        let s = input.clone();
+        click.connect_released(move |gesture, _, x, y| {
+            let plain = gesture.current_button() == gtk::gdk::BUTTON_PRIMARY
+                && !gesture.current_event_state().intersects(
+                    gtk::gdk::ModifierType::CONTROL_MASK | gtk::gdk::ModifierType::SHIFT_MASK,
+                );
+            let Some(list) = gesture.widget() else {
+                return;
+            };
+            let mut at = list.pick(x, y, gtk::PickFlags::DEFAULT);
+            while let Some(w) = at.filter(|w| *w != list) {
+                if w.is::<gtk::Button>() || w.is::<gtk::CheckButton>() {
+                    return;
+                }
+                at = w.parent();
+            }
+            if plain {
+                let s = s.clone();
+                gtk::glib::idle_add_local_once(move || {
+                    let _ = s.send(MessageListInput::RowTapped);
+                });
+            }
         });
         list.add_controller(click);
     }

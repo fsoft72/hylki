@@ -329,8 +329,11 @@ impl<E: Emit> ImapWorker<E> {
                 self.on_mark_ham_many(path, uids, dest).await
             }
             MailRequest::ExportRaw {
-                token, path, uid, ..
-            } => self.on_export_raw(token, path, uid).await,
+                token,
+                path,
+                uid,
+                for_reader,
+            } => self.on_export_raw(token, path, uid, for_reader).await,
             MailRequest::ImportRaw {
                 token,
                 path,
@@ -360,6 +363,7 @@ impl<E: Emit> ImapWorker<E> {
             }
             MailRequest::FindKeywords => self.on_find_keywords().await,
             MailRequest::Quota => self.on_quota().await,
+            MailRequest::CountFolder { path } => self.on_count_folder(path).await,
             // Only On This Computer imports mail (#552).
             MailRequest::ImportMail { .. } => After::Done,
             MailRequest::RefreshKeywords { keywords } => self.on_refresh_keywords(keywords).await,

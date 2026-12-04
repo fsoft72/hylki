@@ -8,23 +8,30 @@ pub(crate) mod attachment_io;
 pub(crate) mod attachments_gallery;
 pub(crate) mod cache_unlock;
 pub(crate) mod calendar_item;
+pub(crate) mod calendar_page;
+pub(crate) mod calendar_settings;
 pub(crate) mod carry_over;
 mod chip_flow;
 mod cloud_accounts;
+pub(crate) mod code_copied;
 mod column_bin;
 pub(crate) mod command_palette;
 pub(crate) mod compose;
+pub(crate) mod contact_from_mail;
 pub(crate) mod contact_import;
 mod contact_sources;
 mod contact_tree;
 pub(crate) mod contacts_browser;
 pub(crate) mod contacts_page;
 pub(crate) mod context_menu;
+pub(crate) mod cover_slot;
 pub(crate) mod dialog;
 pub(crate) mod drag_card;
 pub(crate) mod drop_zones;
 pub(crate) mod emoji;
+pub(crate) mod file_list;
 mod fade_label;
+pub(crate) mod flat_calendar;
 pub(crate) mod folder_picker;
 pub(crate) mod grab_pill;
 mod icon_picker;
@@ -71,10 +78,10 @@ pub(crate) fn show_refresh_offline(button: &gtk::Button, offline: bool) {
     use gtk::prelude::*;
     let tip = if offline {
         crate::i18n::i18n(
-            "Offline: there is no network connection. Mail syncs again once the network is back. Click to try now, or long-press for Status Bar",
+            "Offline: there is no network connection. Mail syncs again once the network is back. Click to try now, or long-press for the status bar.",
         )
     } else {
-        crate::i18n::i18n("Refresh or long-press for Status Bar")
+        crate::i18n::i18n("Refresh, or long-press for the status bar")
     };
     button.set_tooltip_text(Some(tip.as_str()));
     if offline {

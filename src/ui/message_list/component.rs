@@ -117,11 +117,9 @@ impl SimpleComponent for MessageList {
                     #[watch]
                     set_title: &(if model.quick.is_empty() { i18n("No Messages") } else { i18n("No Matching Messages") }),
                     #[watch]
-                    set_description: Some(if model.quick.is_empty() {
-                        i18n("There's nothing here right now.")
-                    } else {
-                        i18n("No message here passes the filters.")
-                    }.as_str()),
+                    set_description: (!model.quick.is_empty())
+                        .then(|| i18n("No message here passes the filters."))
+                        .as_deref(),
                     #[watch]
                     set_visible: model.is_empty_state(),
                 },
@@ -407,6 +405,7 @@ impl SimpleComponent for MessageList {
                 size,
             } => self.on_conversation_size(account_id, id, size),
             MessageListInput::SetThreadRowNewest(on) => self.on_set_thread_row_newest(on),
+            MessageListInput::SetThreadSenders(on) => self.on_set_thread_senders(on),
             MessageListInput::SetOwnAddresses(addresses) => self.on_set_own_addresses(addresses),
             MessageListInput::SetThreading(on) => self.on_set_threading(on),
             MessageListInput::SetThreadExpansion(on) => self.on_set_thread_expansion(on),
@@ -478,7 +477,9 @@ impl SimpleComponent for MessageList {
                 self.on_server_hits(terms, hits, done)
             }
             MessageListInput::SetScope(scope) => self.on_set_scope(scope, &sender),
-            MessageListInput::SetSearchAccount(account) => self.on_set_search_account(account),
+            MessageListInput::SetSearchAccount { account, lone } => {
+                self.on_set_search_account(account, lone)
+            }
             MessageListInput::SetSearchPool(pool, folders, text) => {
                 self.on_set_search_pool(pool, folders, text)
             }
@@ -492,6 +493,11 @@ impl SimpleComponent for MessageList {
             MessageListInput::MoveCursor(delta) => self.on_move_cursor(delta),
             MessageListInput::OpenCursor => self.on_open_cursor(&sender),
             MessageListInput::PointerPressed { extend } => self.on_pointer_pressed(extend, &sender),
+            MessageListInput::RowTapped => {
+                if !self.checking && self.selected_ids.len() == 1 {
+                    let _ = sender.output(MessageListOutput::Tapped);
+                }
+            }
             MessageListInput::MoveSelectedTo { account_id, dest } => {
                 self.on_move_selected_to(account_id, dest, &sender)
             }
@@ -589,6 +595,12 @@ impl SimpleComponent for MessageList {
             }
             MessageListInput::SetSwipeReversed(on) => self.shared.swipe_reversed.set(on),
             MessageListInput::SetSwipeEnabled(on) => self.on_set_swipe_enabled(on),
+            MessageListInput::SetHoverActions(actions) => {
+                if self.hover_actions != actions {
+                    self.hover_actions = actions;
+                    self.sync_look();
+                }
+            }
             MessageListInput::SetSwipeSensitivity(factor) => {
                 self.shared.swipe_sensitivity.set(factor);
                 self.shared.refresh_all();
