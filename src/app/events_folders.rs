@@ -111,6 +111,14 @@ impl AppModel {
                 self.schedule_smart_counts(&sender);
             }
 
+            AppMsg::FlagsSettled {
+                account_id,
+                path,
+                uids,
+                flag,
+                ok,
+            } => self.on_flags_settled(account_id, path, uids, flag, ok, &sender),
+
             AppMsg::Answered {
                 account_id,
                 path,
@@ -122,6 +130,14 @@ impl AppModel {
                     self.show_answered(account_id, fid, uid, forwarded, true);
                 }
             }
+
+            AppMsg::TagsSettled {
+                account_id,
+                path,
+                uids,
+                keyword,
+                ok,
+            } => self.on_tags_settled(account_id, path, uids, keyword, ok, &sender),
 
             AppMsg::TagSettled {
                 account_id,

@@ -125,6 +125,12 @@ impl<E: Fn(WorkerEvent)> LocalWorker<E> {
             }
 
             MailRequest::SetSeen { path, uid, seen } => self.on_set_seen(path, uid, seen),
+            MailRequest::SetFlags {
+                path,
+                uids,
+                flag,
+                on,
+            } => self.on_set_flags(path, uids, flag, on),
             MailRequest::SetFlagged { path, uid, flagged } => {
                 self.on_set_flagged(path, uid, flagged)
             }
@@ -135,6 +141,13 @@ impl<E: Fn(WorkerEvent)> LocalWorker<E> {
                 keyword,
                 add,
             } => self.on_set_keyword(path, uid, message_id, keyword, add),
+            MailRequest::SetKeywordMany {
+                path,
+                uids,
+                message_ids,
+                keyword,
+                add,
+            } => self.on_set_keyword_many(path, uids, message_ids, keyword, add),
             MailRequest::MarkAllRead { folder_id, path } => self.on_mark_all_read(folder_id, path),
             MailRequest::MoveMessage { path, uid, dest }
             | MailRequest::MarkSpam { path, uid, dest }
@@ -144,11 +157,19 @@ impl<E: Fn(WorkerEvent)> LocalWorker<E> {
             MailRequest::MoveMessages { path, uids, dest }
             | MailRequest::MarkHamMany { path, uids, dest } => {
                 self.on_move(&path, &uids, &dest);
-                (self.emit)(WorkerEvent::BulkComplete);
+                (self.emit)(WorkerEvent::BulkSettled {
+                    path,
+                    uids,
+                    ok: true,
+                });
             }
             MailRequest::PurgeMessages { path, uids } => {
                 self.on_purge(&path, &uids);
-                (self.emit)(WorkerEvent::BulkComplete);
+                (self.emit)(WorkerEvent::BulkSettled {
+                    path,
+                    uids,
+                    ok: true,
+                });
             }
             MailRequest::EmptyFolder { folder_id, path } => self.on_empty_folder(folder_id, path),
             MailRequest::UndoMove {

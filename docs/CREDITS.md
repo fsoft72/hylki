@@ -260,6 +260,7 @@ report, all in 1.38; and to everyone who files issues and ideas.
 Every language Hylki speaks was given to it by somebody:
 
 - **Catalan:** [jolupa](https://github.com/jolupa)
+- **Danish:** [Anders](https://github.com/aoedk)
 - **Dutch:** [BastianC](https://github.com/bastiancolpaert)
 - **French:** [frenchy82](https://github.com/frenchy82)
 - **German:** [Christian Lauinger](https://github.com/ChrisLauinger77) and
@@ -269,7 +270,8 @@ Every language Hylki speaks was given to it by somebody:
 - **Hungarian:** [Laszlo Lang](https://github.com/7system7)
 - **Italian:** [Jimmy](https://github.com/amivaleo)
 - **Polish:** [Tomasz Bojanowski](https://github.com/TomaszBojanowski)
-- **Portuguese (Portugal and Brazil):** [Paulo Fino](https://github.com/somepaulo)
+- **Portuguese (Portugal and Brazil):** [Paulo Fino](https://github.com/somepaulo),
+  with Brazilian Portuguese strings from [Jeferson Araujo](https://github.com/jepharaujo)
 - **Russian:** [Ilya Semenkovich](https://github.com/iliasen) and
   [FLASH911](https://github.com/FLASH911)
 - **Simplified Chinese:** [lancelee25](https://github.com/lancelee25)

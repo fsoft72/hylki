@@ -33,6 +33,7 @@ mod folders;
 pub(super) mod gmail;
 mod handle_read;
 mod handle_send;
+mod handle_tags;
 mod handle_write;
 mod idle;
 pub(super) mod keywords;
@@ -44,6 +45,8 @@ mod live_copy_tests;
 mod live_count_tests;
 #[cfg(test)]
 mod live_hierarchy_tests;
+#[cfg(test)]
+mod live_sweep_tests;
 #[cfg(test)]
 mod live_receipt_tests;
 #[cfg(test)]
