@@ -39,6 +39,7 @@ mod tree;
 mod types;
 mod unified;
 mod unified_ring;
+mod update;
 mod widgets;
 
 pub(crate) use account_rail::{RailScope, ACCOUNT_RAIL_WIDTH};
@@ -75,6 +76,9 @@ pub(crate) struct Sidebar {
     /// Whether each folder row shows how many messages it holds beside
     /// its unread chip (#720, Settings → Sidebar).
     message_totals: bool,
+    /// Whether Trash and Junk wear unread chips (Settings → Sidebar); off,
+    /// like Sent, they wear none.
+    trash_junk_unread: bool,
     /// Whether the New Message button is drawn (#750); off, the message
     /// list header's + takes its place.
     compose_button: bool,
@@ -306,6 +310,9 @@ pub(crate) struct Sidebar {
     tags_placement: crate::config::SectionPlacement,
     favorites_placement: crate::config::SectionPlacement,
     contacts_placement: crate::config::SectionPlacement,
+    /// The update indicator's tooltip while an update is pending (see
+    /// `update`).
+    update: Option<String>,
 }
 
 #[relm4::component(pub(crate))]
@@ -375,9 +382,32 @@ impl Component for Sidebar {
                     // Pinned footer, below the scroller: the Contacts and
                     // Attachments rows stay put against the sidebar's bottom
                     // edge no matter how tall the account list above grows.
-                    #[name = "footer_box"]
+                    // The update indicator stands beside it, at the
+                    // sidebar's bottom right corner (see `update`).
                     gtk::Box {
-                        set_orientation: gtk::Orientation::Vertical,
+                        set_orientation: gtk::Orientation::Horizontal,
+
+                        #[name = "footer_box"]
+                        gtk::Box {
+                            set_orientation: gtk::Orientation::Vertical,
+                            set_hexpand: true,
+                        },
+
+                        #[name = "update_button"]
+                        gtk::Button {
+                            set_visible: false,
+                            set_valign: gtk::Align::End,
+                            // Centred on the footer's last row (46px, in
+                            // the list's 6px), at the sidebar's 12px edge.
+                            set_margin_start: 6,
+                            set_margin_end: 12,
+                            set_margin_top: 6,
+                            set_margin_bottom: 12,
+                            set_icon_name: "arrows-circle-rotated-symbolic",
+                            set_action_name: Some("win.updates"),
+                            add_css_class: "circular",
+                            add_css_class: "update-indicator",
+                        },
                     },
                 },
                 },
@@ -415,6 +445,7 @@ impl Component for Sidebar {
             account_click_folds: false,
             rail_dots: false,
             message_totals: false,
+            trash_junk_unread: false,
             compose_button: true,
             rail_fold: crate::config::RailFold::default(),
             revealers: HashMap::new(),
@@ -447,7 +478,7 @@ impl Component for Sidebar {
             sync_button: None,
             outbox_list: None,
             color_provider,
-            selected: Sel::None,
+            selected: init.opening.filter(|_| !init.mirror).unwrap_or(Sel::None),
             collapsed: init.collapsed,
             quiet: std::rc::Rc::new(std::cell::Cell::new(false)),
             mirror: init.mirror,
@@ -531,6 +562,7 @@ impl Component for Sidebar {
             tags_placement: crate::config::SectionPlacement::AboveAccounts,
             favorites_placement: crate::config::SectionPlacement::AboveAccounts,
             contacts_placement: crate::config::SectionPlacement::AboveAccounts,
+            update: None,
         };
 
         let widgets = view_output!();
@@ -612,6 +644,7 @@ impl Sidebar {
             }
             SidebarInput::OutboxRowSelected => self.on_outbox_row_selected(sender),
             SidebarInput::SetOutboxCount(count) => self.on_set_outbox_count(count, widgets, sender),
+            SidebarInput::SetUpdate(label) => self.on_set_update(label, widgets, sender),
             SidebarInput::UnifiedInboxRowSelected(index) => {
                 self.on_unified_inbox_row_selected(index, sender)
             }

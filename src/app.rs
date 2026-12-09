@@ -17,6 +17,9 @@ relm4::new_action_group!(WindowActionGroup, "win");
 relm4::new_stateless_action!(AccountsAction, WindowActionGroup, "accounts");
 relm4::new_stateless_action!(PreferencesAction, WindowActionGroup, "preferences");
 relm4::new_stateless_action!(AboutAction, WindowActionGroup, "about");
+// The update dialog, from the sidebar's indicator and the burger menu.
+// It does nothing in an install the app never updates (`app::updates`).
+relm4::new_stateless_action!(UpdatesAction, WindowActionGroup, "updates");
 relm4::new_stateless_action!(ShortcutsAction, WindowActionGroup, "shortcuts");
 relm4::new_stateless_action!(PrintAction, WindowActionGroup, "print");
 relm4::new_stateless_action!(PrintPreviewAction, WindowActionGroup, "print-preview");
@@ -126,9 +129,12 @@ mod source;
 mod sidebar;
 mod sidebar_contents;
 mod sidebar_peek;
+mod sidebar_resize;
 mod smart;
 mod snooze;
 mod split_reply;
+mod sweep;
+mod sweep_show;
 mod tags;
 #[cfg(test)]
 mod test_support;
@@ -143,6 +149,7 @@ mod unified;
 mod unified_starred;
 mod view_counts;
 mod unsubscribe;
+mod updates;
 mod uri_queue;
 mod view_flags;
 mod window;
@@ -153,8 +160,8 @@ pub(crate) use accounts::finish_keyring_writes;
 pub(crate) use model::AppModel;
 pub(crate) use msg::AppMsg;
 pub(crate) use uri_queue::{
-    is_message_file, queue_attach_files, queue_mailto, queue_message_file, queue_mid,
-    queue_start_view,
+    is_calendar_file, is_message_file, queue_attach_files, queue_calendar_file, queue_mailto,
+    queue_message_file, queue_mid, queue_start_view,
 };
 
 use attachments::schedule_download_prune;
@@ -244,7 +251,7 @@ impl SimpleComponent for AppModel {
                         #[name = "peek_header"]
                         add_top_bar = &adw::HeaderBar {
                             add_css_class: "flat",
-                            set_show_start_title_buttons: false,
+                            // Start buttons: see `arrange_peek_header`.
                             set_show_end_title_buttons: false,
                             set_title_widget: Some(&model.peek_title),
                             // Moved over the strip with the account rail
@@ -1019,6 +1026,7 @@ impl SimpleComponent for AppModel {
         crate::ui::context_menu::sheet_on_phone(&widgets.sidebar_menu);
         crate::ui::context_menu::sheet_choices(&root);
         model.init_hover_peek(&widgets, &sender);
+        model.init_sidebar_resize(&widgets);
         model.sidebar_split = Some(widgets.sidebar_split.clone());
         model.peek_split = Some(widgets.peek_split.clone());
         model.sidebar_header = Some(widgets.sidebar_header.clone());
@@ -1066,6 +1074,7 @@ impl SimpleComponent for AppModel {
         model.install_drop_targets(&root, &widgets, &sender);
 
         model.start_outbox_clocks(&sender);
+        model.start_update_checks(&sender);
         ComponentParts { model, widgets }
     }
 

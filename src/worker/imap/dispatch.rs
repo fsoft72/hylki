@@ -217,6 +217,44 @@ impl<E: Emit> ImapWorker<E> {
                 folder_id: *folder_id,
             });
         }
+        // A sweep's chunk not stored: the app stops the sweep rather than
+        // wait on it for ever.
+        if let MailRequest::SetFlags {
+            path, uids, flag, ..
+        } = &req
+        {
+            emit(WorkerEvent::FlagsSettled {
+                path: path.clone(),
+                uids: uids.clone(),
+                flag: *flag,
+                ok: false,
+            });
+        }
+        if let MailRequest::SetKeywordMany {
+            path,
+            uids,
+            keyword,
+            ..
+        } = &req
+        {
+            emit(WorkerEvent::TagsSettled {
+                path: path.clone(),
+                uids: uids.clone(),
+                keyword: keyword.clone(),
+                ok: false,
+            });
+        }
+        // The same for a chunk of a big move or erase.
+        if let MailRequest::MoveMessages { path, uids, .. }
+        | MailRequest::MarkHamMany { path, uids, .. }
+        | MailRequest::PurgeMessages { path, uids } = &req
+        {
+            emit(WorkerEvent::BulkSettled {
+                path: path.clone(),
+                uids: uids.clone(),
+                ok: false,
+            });
+        }
         // A message sent or scheduled with the server out of reach
         // waits in the Outbox; dropped here it was lost (#442).
         if let MailRequest::Send {
@@ -297,6 +335,12 @@ impl<E: Emit> ImapWorker<E> {
                 download: _,
             } => self.on_load_attachments(message_id, path, uid).await,
             MailRequest::SetSeen { path, uid, seen } => self.on_set_seen(path, uid, seen).await,
+            MailRequest::SetFlags {
+                path,
+                uids,
+                flag,
+                on,
+            } => self.on_set_flags(path, uids, flag, on).await,
             MailRequest::SetFlagged { path, uid, flagged } => {
                 self.on_set_flagged(path, uid, flagged).await
             }
@@ -308,6 +352,16 @@ impl<E: Emit> ImapWorker<E> {
                 add,
             } => {
                 self.on_set_keyword(path, uid, message_id, keyword, add)
+                    .await
+            }
+            MailRequest::SetKeywordMany {
+                path,
+                uids,
+                message_ids,
+                keyword,
+                add,
+            } => {
+                self.on_set_keyword_many(path, uids, message_ids, keyword, add)
                     .await
             }
             MailRequest::MarkAllRead { folder_id, path } => {

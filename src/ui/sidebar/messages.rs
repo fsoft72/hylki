@@ -31,6 +31,8 @@ pub(crate) enum SidebarInput {
         /// How many messages each folder holds, beside its unread chip
         /// (#720).
         message_totals: bool,
+        /// Unread chips on Trash and Junk (Settings → Sidebar).
+        trash_junk_unread: bool,
         /// The New Message button (#750, Settings → Sidebar).
         compose_button: bool,
         rail_fold: crate::config::RailFold,
@@ -195,6 +197,8 @@ pub(crate) enum SidebarInput {
     SetOutboxCount(u32),
     /// The "Outbox" row was chosen.
     OutboxRowSelected,
+    /// An update is pending: the indicator's tooltip, or None to hide it.
+    SetUpdate(Option<String>),
     /// Update unread badges in place without rebuilding the sidebar.
     SetUnread {
         folders: HashMap<(u32, u32), u32>,

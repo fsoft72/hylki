@@ -31,6 +31,54 @@ impl Cache {
         );
     }
 
+    /// Set read (`unread` is its reverse) or starred on many rows of a
+    /// folder in one transaction: a chunk of a sweeping change, which one
+    /// statement per row in its own commit would spend seconds on.
+    pub(crate) fn set_flag_many(
+        &self,
+        account_id: u32,
+        folder_path: &str,
+        uids: &[u32],
+        flag: crate::worker::MailFlag,
+        on: bool,
+    ) {
+        let (column, value) = match flag {
+            crate::worker::MailFlag::Seen => ("unread", !on),
+            crate::worker::MailFlag::Flagged => ("starred", on),
+        };
+        let run = || -> rusqlite::Result<()> {
+            let tx = self.conn.unchecked_transaction()?;
+            {
+                let mut stmt = tx.prepare(&format!(
+                    "UPDATE messages SET {column} = ?1 \
+                     WHERE account_id = ?2 AND folder_path = ?3 AND uid = ?4"
+                ))?;
+                for uid in uids {
+                    stmt.execute(params![value, account_id, folder_path, uid])?;
+                }
+            }
+            tx.commit()
+        };
+        if let Err(e) = run() {
+            tracing::warn!(
+                "cache: could not store {column} on {} rows: {e}",
+                uids.len()
+            );
+        }
+    }
+
+    /// Run `f`'s writes as one transaction: a chunk of a sweep's rows
+    /// changed a statement at a time otherwise commit one by one.
+    pub(crate) fn in_one_transaction(&self, f: impl FnOnce(&Self)) {
+        let tx = self.conn.unchecked_transaction();
+        f(self);
+        if let Ok(tx) = tx {
+            if let Err(e) = tx.commit() {
+                tracing::warn!("cache: could not store a batch of changes: {e}");
+            }
+        }
+    }
+
     pub(crate) fn mark_folder_read(&self, account_id: u32, folder_path: &str) {
         let _ = self.conn.execute(
             "UPDATE messages SET unread = 0 WHERE account_id = ?1 AND folder_path = ?2",
@@ -213,5 +261,81 @@ impl Cache {
             })
             .map(|n| n.max(0) as usize)
             .unwrap_or(0)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::test_util::add_msg;
+    use super::*;
+    use crate::worker::MailFlag;
+
+    /// A sweep's chunk changes the rows it names in its folder and no
+    /// others: the same UID in another folder is another message (#333).
+    #[test]
+    fn a_chunk_changes_only_its_own_rows() {
+        let c = Cache::in_memory().unwrap();
+        for uid in 1..=4 {
+            add_msg(&c, "Archive", uid, "", "", uid as i64);
+        }
+        add_msg(&c, "INBOX", 2, "", "", 2);
+        c.set_flag_many(1, "Archive", &[1, 2, 3], MailFlag::Seen, false);
+        c.set_flag_many(1, "Archive", &[2, 3], MailFlag::Flagged, true);
+        let mut archive = c.flag_states(1, "Archive");
+        archive.sort_unstable();
+        // (uid, starred, unread)
+        assert_eq!(
+            archive,
+            [
+                (1, false, true),
+                (2, true, true),
+                (3, true, true),
+                (4, false, false)
+            ]
+        );
+        assert_eq!(c.flag_states(1, "INBOX"), [(2, false, false)]);
+        c.set_flag_many(1, "Archive", &[1, 2], MailFlag::Seen, true);
+        let unread: Vec<u32> = c
+            .flag_states(1, "Archive")
+            .into_iter()
+            .filter(|(_, _, unread)| *unread)
+            .map(|(uid, _, _)| uid)
+            .collect();
+        assert_eq!(unread, [3]);
+    }
+
+    /// A big move's chunk takes its rows out of its own folder only.
+    #[test]
+    fn a_moved_chunk_leaves_only_its_own_rows() {
+        let c = Cache::in_memory().unwrap();
+        for uid in 1..=4 {
+            add_msg(&c, "Archive", uid, "", "", uid as i64);
+        }
+        add_msg(&c, "INBOX", 2, "", "", 2);
+        c.delete_messages(1, "Archive", &[1, 2, 3]);
+        let left: Vec<u32> = c
+            .flag_states(1, "Archive")
+            .into_iter()
+            .map(|(uid, _, _)| uid)
+            .collect();
+        assert_eq!(left, [4]);
+        assert_eq!(c.flag_states(1, "INBOX").len(), 1);
+    }
+
+    /// A tag chunk's keywords land on every row it names, in one go.
+    #[test]
+    fn a_tag_chunk_tags_every_row() {
+        let c = Cache::in_memory().unwrap();
+        for uid in 1..=3 {
+            add_msg(&c, "Archive", uid, "", "", uid as i64);
+        }
+        c.in_one_transaction(|c| {
+            for uid in [1, 3] {
+                c.set_keyword(1, "Archive", uid, "$label1", true);
+            }
+        });
+        let mut tagged = c.uids_with_keyword(1, "Archive", "$label1");
+        tagged.sort_unstable();
+        assert_eq!(tagged, [1, 3]);
     }
 }

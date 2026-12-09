@@ -5,7 +5,7 @@
 %global debug_package %{nil}
 
 Name:           hylki
-Version:        1.50.1
+Version:        2.0.0
 Release:        1%{?dist}
 Summary:        A clean, fast GNOME-native email client
 License:        AGPL-3.0-or-later
@@ -45,6 +45,7 @@ install -Dm644 hylki.repo %{buildroot}%{_sysconfdir}/yum.repos.d/hylki.repo
 # overtake a beta would remove it and quietly end the user's betas.
 install -Dm644 hylki-beta.repo %{buildroot}%{_sysconfdir}/yum.repos.d/hylki-beta.repo
 install -Dm644 %{appid}.desktop %{buildroot}%{_datadir}/applications/%{appid}.desktop
+install -Dm644 %{appid}.Calendar.desktop %{buildroot}%{_datadir}/applications/%{appid}.Calendar.desktop
 install -Dm644 %{appid}.metainfo.xml %{buildroot}%{_datadir}/metainfo/%{appid}.metainfo.xml
 for size in 256x256 512x512; do
     install -Dm644 icons/$size/%{appid}.png \
@@ -69,6 +70,7 @@ done
 %config(noreplace) %{_sysconfdir}/yum.repos.d/hylki.repo
 %config(noreplace) %{_sysconfdir}/yum.repos.d/hylki-beta.repo
 %{_datadir}/applications/%{appid}.desktop
+%{_datadir}/applications/%{appid}.Calendar.desktop
 %{_datadir}/metainfo/%{appid}.metainfo.xml
 %{_datadir}/icons/hicolor/*/apps/%{appid}.png
 %{_datadir}/icons/hicolor/scalable/apps/%{appid}.svg

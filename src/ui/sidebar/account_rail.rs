@@ -363,7 +363,8 @@ impl Sidebar {
     }
 
     /// Settings, last in the strip under a rule of its own: the strip has
-    /// no Main Menu beside it, and the menu is a click further.
+    /// no Main Menu beside it, and the menu is a click further. A pending
+    /// update's indicator stands above it (see `update`).
     fn build_rail_settings(&self, rail: &gtk::Box) {
         let sep = gtk::Separator::new(gtk::Orientation::Horizontal);
         sep.add_css_class("footer-separator");
@@ -375,11 +376,22 @@ impl Sidebar {
         list.add_css_class("navigation-sidebar");
         list.add_css_class("sidebar-footer");
         list.add_css_class("account-rail-list");
+        let update = self.update_rail_row();
+        if let Some(row) = &update {
+            edge_marked(row);
+            list.append(row);
+        }
         let row = self.footer_row("emblem-system-symbolic", &i18n("Settings"), true);
         edge_marked(&row);
         list.append(&row);
-        list.connect_row_activated(|list, _| {
-            let _ = list.activate_action("win.accounts", None);
+        let update = update.map(|row| row.downgrade());
+        list.connect_row_activated(move |list, row| {
+            let action = if update.as_ref().and_then(|r| r.upgrade()).as_ref() == Some(row) {
+                "win.updates"
+            } else {
+                "win.accounts"
+            };
+            let _ = list.activate_action(action, None);
         });
         rail.append(&list);
     }
@@ -572,15 +584,24 @@ fn hover_label(row: &gtk::ListBoxRow, tip: &str) {
             });
         }
     });
+    // Shown on a move over the item, not on GTK's enter: GTK also makes up
+    // an enter of its own, with no move behind it, when a dialog lets go of
+    // the pointer or the window comes back to the front, and that one can
+    // name an item the pointer is nowhere near, with no leave to follow.
+    // A press puts the label away until the pointer has left the item.
+    let put_away = std::rc::Rc::new(std::cell::Cell::new(false));
     let motion = gtk::EventControllerMotion::new();
     let p = pop.clone();
     let r = row.downgrade();
-    motion.connect_enter(move |_, _, _| {
+    let away = put_away.clone();
+    motion.connect_motion(move |_, _, _| {
+        if p.is_visible() || away.get() {
+            return;
+        }
         let Some(row) = r.upgrade() else {
             return;
         };
-        // Not over the item's own menu: opening one takes a grab, and GTK
-        // reports the pointer entering the row again as it does.
+        // Not over the item's own menu.
         if menu_open(&row, &p) {
             return;
         }
@@ -590,7 +611,11 @@ fn hover_label(row: &gtk::ListBoxRow, tip: &str) {
         p.popup();
     });
     let p = pop.clone();
-    motion.connect_leave(move |_| p.popdown());
+    let away = put_away.clone();
+    motion.connect_leave(move |_| {
+        away.set(false);
+        p.popdown();
+    });
     row.add_controller(motion);
     // Any press on the item puts the label away: a pick moves on, and a
     // right click or a hold opens the item's menu, which the label would
@@ -599,7 +624,10 @@ fn hover_label(row: &gtk::ListBoxRow, tip: &str) {
     press.set_button(0);
     press.set_propagation_phase(gtk::PropagationPhase::Capture);
     let p = pop.clone();
-    press.connect_pressed(move |_, _, _, _| p.popdown());
+    press.connect_pressed(move |_, _, _, _| {
+        put_away.set(true);
+        p.popdown();
+    });
     row.add_controller(press);
     // The strip is rebuilt under the pointer (a pick, a count): the label
     // goes with the row it named.

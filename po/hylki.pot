@@ -732,14 +732,18 @@ msgstr ""
 msgid "Empty"
 msgstr ""
 
-msgid "{count} message will be erased from the server. This cannot be undone."
+msgid ""
+"{count} message will be erased from the server.\n"
+"This cannot be undone."
 msgid_plural ""
-"{count} messages will be erased from the server. This cannot be undone."
+"{count} messages will be erased from the server.\n"
+"This cannot be undone."
 msgstr[0] ""
 msgstr[1] ""
 
 msgid ""
-"Every message in it will be erased from the server. This cannot be undone."
+"Every message in it will be erased from the server.\n"
+"This cannot be undone."
 msgstr ""
 
 msgid "Empty Trash in Every Account?"
@@ -749,11 +753,12 @@ msgid "Empty Junk in Every Account?"
 msgstr ""
 
 msgid ""
-"Every message in them will be erased from the server. This cannot be undone."
+"Every message in them will be erased from the server.\n"
+"This cannot be undone."
 msgstr ""
 
-msgid "{account}: {count} message"
-msgid_plural "{account}: {count} messages"
+msgid "{count} message"
+msgid_plural "{count} messages"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -1761,10 +1766,68 @@ msgstr ""
 msgid "Snooze until"
 msgstr ""
 
+msgid "Marking one message as read…"
+msgid_plural "Marking messages as read: {done} of {n}…"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Marking one message as unread…"
+msgid_plural "Marking messages as unread: {done} of {n}…"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Starring one message…"
+msgid_plural "Starring messages: {done} of {n}…"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Removing the star from one message…"
+msgid_plural "Removing the star from messages: {done} of {n}…"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Moving one message to {folder}…"
+msgid_plural "Moving messages to {folder}: {done} of {n}…"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Erasing one message…"
+msgid_plural "Erasing messages: {done} of {n}…"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Adding the tag {tag} to one message…"
+msgid_plural "Adding the tag {tag} to messages: {done} of {n}…"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Removing the tag {tag} from one message…"
+msgid_plural "Removing the tag {tag} from messages: {done} of {n}…"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "One message could not be changed on the server."
+msgid_plural "{n} messages could not be changed on the server."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "One message could not be moved on the server."
+msgid_plural "{n} messages could not be moved on the server."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "One message could not be erased on the server."
+msgid_plural "{n} messages could not be erased on the server."
+msgstr[0] ""
+msgstr[1] ""
+
 msgid "Could not add the event: {e}"
 msgstr ""
 
 msgid "Could not add the task: {e}"
+msgstr ""
+
+msgid "the connection to the server was restarted"
 msgstr ""
 
 msgid "One message could not be copied to {account}: {error}"
@@ -1882,6 +1945,80 @@ msgid "Unsubscribed from {name}."
 msgstr ""
 
 msgid "The list’s unsubscribe page is open in your browser."
+msgstr ""
+
+msgid "Hylki {new} is available. You have {old}."
+msgstr ""
+
+msgid "A newer version of Hylki is available."
+msgstr ""
+
+msgid "Install it with Software, or in a terminal:"
+msgstr ""
+
+msgid "Update Available"
+msgstr ""
+
+msgid "Skip This Version"
+msgstr ""
+
+msgid "Copy Command"
+msgstr ""
+
+msgid "Update"
+msgstr ""
+
+msgid "Updating Hylki"
+msgstr ""
+
+msgid "Hide"
+msgstr ""
+
+msgid "Hylki {new} is installed. Restart to use it."
+msgstr ""
+
+msgid "A newer version of Hylki is installed. Restart to use it."
+msgstr ""
+
+msgid "Close the messages you are writing first."
+msgstr ""
+
+msgid "Restart to Update"
+msgstr ""
+
+msgid "Hylki Is Up to Date"
+msgstr ""
+
+msgid "Version {version} is the newest."
+msgstr ""
+
+msgid "OK"
+msgstr ""
+
+msgid ""
+"Could not restart automatically. Quit and open Hylki again to use the new "
+"version."
+msgstr ""
+
+msgid "Update Available…"
+msgstr ""
+
+msgid "Updating…"
+msgstr ""
+
+msgid "Restart to Update…"
+msgstr ""
+
+msgid "Check for Updates…"
+msgstr ""
+
+msgid "Could Not Check for Updates"
+msgstr ""
+
+msgid "Software, or flatpak update in a terminal, can install it instead."
+msgstr ""
+
+msgid "Could Not Update"
 msgstr ""
 
 msgid "No message with the ID {id} was found"
@@ -2130,6 +2267,9 @@ msgstr ""
 msgid "Your own key"
 msgstr ""
 
+msgid "{uid} ({id}, Sequoia)"
+msgstr ""
+
 msgid "No key was found in that file."
 msgstr ""
 
@@ -2172,6 +2312,45 @@ msgid "Signed with key {id}."
 msgstr ""
 
 msgid "Import the sender’s public key to verify it."
+msgstr ""
+
+msgid "No key of yours in Sequoia’s key store opened the message."
+msgstr ""
+
+msgid "no OpenPGP key for {addr}"
+msgstr ""
+
+msgid "Key {id} cannot encrypt."
+msgstr ""
+
+msgid "There is no home directory."
+msgstr ""
+
+msgid "Sequoia’s key store has no signing key for this key."
+msgstr ""
+
+msgid ""
+"Enter the password of your OpenPGP key in Sequoia’s key store:\n"
+"{uid}\n"
+"{fingerprint}"
+msgstr ""
+
+msgid "Wrong password. Try again."
+msgstr ""
+
+msgid "The key could not be unlocked: the password was wrong."
+msgstr ""
+
+msgid "Password:"
+msgstr ""
+
+msgid "Cancelled."
+msgstr ""
+
+msgid "gpg-agent did not answer."
+msgstr ""
+
+msgid "That key is not in your keyring."
 msgstr ""
 
 msgid "Labeled"
@@ -3001,9 +3180,6 @@ msgid "No New Tags"
 msgstr ""
 
 msgid "Every tag in your mailboxes is already set up here."
-msgstr ""
-
-msgid "OK"
 msgstr ""
 
 msgid "Tags Found"
@@ -3859,6 +4035,12 @@ msgstr ""
 msgid "fifth"
 msgstr ""
 
+msgid "Calendar color"
+msgstr ""
+
+msgid "Not supported by {provider}"
+msgstr ""
+
 msgid "all-day"
 msgstr ""
 
@@ -3923,8 +4105,19 @@ msgstr ""
 msgid "Calendar files"
 msgstr ""
 
-#. Which calendar the events go to.
 msgid "Import Events"
+msgstr ""
+
+msgid "Unsubscribe from {name}?"
+msgstr ""
+
+msgid "Its events go from here. The published calendar is not changed."
+msgstr ""
+
+msgid "Delete {name}?"
+msgstr ""
+
+msgid "The calendar and every event in it are deleted from this computer."
 msgstr ""
 
 msgid "Could not read the file: {e}"
@@ -3939,18 +4132,6 @@ msgstr[0] ""
 msgstr[1] ""
 
 msgid "Could not import: {e}"
-msgstr ""
-
-msgid "Unsubscribe from {name}?"
-msgstr ""
-
-msgid "Its events go from here. The published calendar is not changed."
-msgstr ""
-
-msgid "Delete {name}?"
-msgstr ""
-
-msgid "The calendar and every event in it are deleted from this computer."
 msgstr ""
 
 msgid "Previous Day"
@@ -4181,6 +4362,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 msgid "Off removes it from the sidebar and stops its reminders."
+msgstr ""
+
+msgid "Appearance"
+msgstr ""
+
+msgid "Dim past events"
 msgstr ""
 
 msgid "First day of the week"
@@ -4753,6 +4940,9 @@ msgid ""
 "someone else’s, that person can read this message and the recipient cannot. "
 "To check a key, compare its fingerprint with its owner and trust it under "
 "Settings → OpenPGP. Send Anyway does not ask about these keys again."
+msgstr ""
+
+msgid "OpenPGP Key"
 msgstr ""
 
 msgid "Send later"
@@ -6270,6 +6460,15 @@ msgstr ""
 msgid "Status bar ({n})"
 msgstr ""
 
+msgid "Paste the fingerprint they gave you"
+msgstr ""
+
+msgid "The fingerprints match."
+msgstr ""
+
+msgid "The fingerprints do not match. Do not trust this key."
+msgstr ""
+
 msgid "Ask Again"
 msgstr ""
 
@@ -6292,6 +6491,9 @@ msgid "signs and encrypts"
 msgstr ""
 
 msgid "signs only: no encryption subkey"
+msgstr ""
+
+msgid "in Sequoia’s key store"
 msgstr ""
 
 msgid "{n} more address"
@@ -6437,6 +6639,12 @@ msgid "Export Public Key"
 msgstr ""
 
 msgid "Delete Your Key?"
+msgstr ""
+
+msgid ""
+"{uid} will be removed from Sequoia’s key store, secret half included, so sq "
+"loses it too. Mail encrypted to it can never be read again, unless you have "
+"a backup of the key."
 msgstr ""
 
 msgid ""
@@ -6842,9 +7050,6 @@ msgid "Translation"
 msgstr ""
 
 msgid "General"
-msgstr ""
-
-msgid "Appearance"
 msgstr ""
 
 #. The sidebar keeps the user's layout and settings; the mode only
@@ -7393,6 +7598,9 @@ msgid "Show message totals"
 msgstr ""
 
 msgid "Beside each folder's unread count."
+msgstr ""
+
+msgid "Show unread counts on Trash and Junk"
 msgstr ""
 
 msgid "Highlight only new unread mail"
@@ -7987,9 +8195,6 @@ msgstr ""
 msgid "The draft could not be decrypted."
 msgstr ""
 
-msgid "no OpenPGP key for {addr}"
-msgstr ""
-
 msgid ""
 "no OpenPGP key of your own for {addr}; generate one in Settings → OpenPGP"
 msgstr ""
@@ -8150,14 +8355,20 @@ msgstr ""
 msgid "Message sent, but saving to Sent failed: {e}"
 msgstr ""
 
+msgid ""
+"This server does not store tags, so they are kept on this computer only."
+msgstr ""
+
+msgid "Could not tag messages: {e}"
+msgstr ""
+
 msgid "Could not update message: {e}"
 msgstr ""
 
-msgid "Could not change the star: {e}"
+msgid "Could not update messages: {e}"
 msgstr ""
 
-msgid ""
-"This server does not store tags, so they are kept on this computer only."
+msgid "Could not change the star: {e}"
 msgstr ""
 
 msgid "Could not tag message: {e}"
@@ -8392,6 +8603,9 @@ msgid "Automatic uses the key whose address matches."
 msgstr ""
 
 msgid "Sign messages by default"
+msgstr ""
+
+msgid "Encrypt when every recipient has a key"
 msgstr ""
 
 msgid "Hide the subject of encrypted mail"
@@ -9141,6 +9355,12 @@ msgstr ""
 msgid "Shows a console in the status bar."
 msgstr ""
 
+msgid "Check for updates"
+msgstr ""
+
+msgid "Asks the server this copy was installed from, once a day."
+msgstr ""
+
 msgid "For bug reports. Addresses are cut to their domain for privacy."
 msgstr ""
 
@@ -9198,9 +9418,6 @@ msgid "Links"
 msgstr ""
 
 msgid "Open links in"
-msgstr ""
-
-msgid "Update"
 msgstr ""
 
 msgid "Install"

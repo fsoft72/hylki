@@ -2,6 +2,187 @@
 
 ## Unreleased
 
+- **New: update alerts.** The Flatpak, the AppImage and the RPM and DEB
+  packages show a button above Settings in the account rail (at the bottom
+  right of the classic sidebar) when a newer version is out. It opens a
+  dialog with Update, Later and Skip This Version, and the burger menu has
+  Check for Updates. The Flatpak updates through the Flatpak portal's update
+  monitor, and offers only the restart when GNOME Software installed the
+  update already. The AppImage compares its SHA-1 with its channel's
+  `.zsync` header, downloads the new AppImage beside itself, checks it and
+  renames it over itself. The packages read the index of each enabled
+  `hylki` dnf or apt repository and give the command that installs the
+  update. Restart Now goes through the restart helper. Settings → System →
+  Check for updates turns the daily check off.
+
+- **New: encrypting whenever every recipient has a key** (#759). An
+  account's *OpenPGP* group has **Encrypt when every recipient has a key**:
+  Encrypt turns on once each recipient has a key in the keyring, from
+  Autocrypt, WKD or keys.openpgp.org, and off again when a recipient without
+  one is added, unless Encrypt was pressed by hand. Stored as
+  `encrypt_with_keys = true` in `accounts.toml`.
+
+- **Fix: no password prompt for a locked key in the Flatpak** (#759). gpg,
+  gpgsm and gpg-connect-agent passed the sandbox's session bus address
+  (`/run/flatpak/bus`) on to the host's gpg-agent, so pinentry could not
+  reach the desktop, fell back to a terminal and failed with "Inappropriate
+  ioctl for device". Variables that name a path inside the sandbox are now
+  left out, and the agent uses its own.
+
+- **New: comparing fingerprints** (#759). The keys under Settings → OpenPGP
+  show their whole fingerprint instead of the key ID, the first and last
+  groups of four in bold, and the reader's OpenPGP details show the signing
+  key's. Both Trust dialogs have a field for the fingerprint the key's owner
+  gave: it says whether the two match, ignoring spaces, colons and case, and
+  Trust is unavailable while they differ.
+
+- **New: OpenPGP v6 keys** (#759). GnuPG does not read keys made to RFC 9580,
+  so Hylki reads them with Sequoia and leaves every other key to GnuPG.
+  Signatures made with a v6 key are checked in signed, clear-signed and
+  encrypted mail (gpg decrypts, and stops at a v6 signature, so the signed
+  message inside is taken from `gpg --unwrap`). Mail to a v6 key is signed by
+  gpg and encrypted by Sequoia, to the user's own key as well, in a format
+  gpg still reads. The keys are kept in the certificate store `sq` and
+  `gpg-sq` share (`~/.local/share/pgp.cert.d`, or beside a gpg home that is
+  not the default), and Trust on one is recorded in `checked-keys.toml` in
+  Hylki's data folder. Found keys (Autocrypt, WKD, keyservers) go into a store
+  beside Hylki's keyring of found keys, with the user ids for their address
+  only. The user's own v6 keys are used from Sequoia's key store, the soft
+  keys `sq` keeps in `~/.local/share/sequoia/keystore/softkeys`, through the
+  store's own backend: they are listed with the GnuPG keys, sign, decrypt
+  mail sent to them, and a v6 secret key imported in Hylki goes there. A
+  locked key's password is asked for with gpg-agent's `GET_PASSPHRASE`, so
+  it is the same pinentry and the agent caches it. When the From address has
+  more than one key of the user's, turning on Sign or Encrypt lists them
+  under the button, and a right click on either lists them again.
+  Building now needs libclang, for Sequoia's OpenSSL bindings. See
+  [OpenPGP v6 keys](docs/DOCUMENTATION.md#openpgp-encrypted-and-signed-mail).
+
+- **New: a wider sidebar** (#769, requested by scotthews). Dragging the
+  docked sidebar's right edge makes it wider, for long folder, calendar and
+  address book names; it goes no narrower than its usual width, and a double
+  click on the edge puts that back. The width is kept across restarts. The
+  sidebar that slides out over the list from the rail has the same width,
+  and in the phone layout the usual one. A widened sidebar folds to its rail
+  at a wider window, where it would squeeze the panes.
+
+- **Fix: window buttons on the left with the account rail** (#770). The
+  desktop's window buttons came before the sidebar header's column over the
+  rail, pushing Refresh and the column's line off the rail. They now sit
+  after the line, left of the title, and the floating sidebar of a narrow
+  window shows them in the same place. A click in its header within half a
+  second of resting on the sidebar button opening it goes nowhere: it was
+  meant for the button the panel slid over, and landed on Close.
+
+- **Fix: the full sidebar flashed when a window widened out of the phone
+  layout.** The first frame after the phone layout ended measured the panes
+  as the phone lays them out, so the sidebar docked beside them for a frame
+  before going back to its rail. The width is now measured once the panes
+  are laid out for the desktop, and the sidebar keeps its rail, floating out
+  over the panes, until there is room for it.
+
+- **Fix: list previews on iCloud.** A server that once rejected the preview
+  items in a summary fetch was remembered as rejecting them for good, so its
+  rows showed a blank line where the text goes. The rejection now lasts a
+  week and is then tried again, and one saved by an earlier version is tried
+  again at the next launch. A row with no text to show no longer keeps the
+  empty line under its subject.
+
+- **Fix: moving, deleting or tagging thousands of messages at once.** As
+  Mark as Read already did in 2.0.0, Archive, Delete, Mark as Spam, Not
+  Spam, Move to Inbox, Move To, a drag onto a folder, Snooze, Delete
+  Permanently and a tag put on or taken off now change the list at once and
+  go to the server in chunks of 500 (20 on Microsoft 365), two at a time per
+  account, so a message opened meanwhile waits for one chunk at most. The
+  status bar counts, as in "Moving messages to Trash: 5500 of 20000…". A
+  chunk the server refuses stops the rest, says how many messages were left
+  where they were, and the folder shows what the server holds. The list
+  dropped each moved message on its own and held the window for minutes at
+  20,000; the server took the whole move as one request, ahead of everything
+  else on the account; and a tag went one message at a time. Copy To and a
+  move to another account read and store four messages at a time instead of
+  asking for all of them at once. A folder that thousands of messages were
+  moved into is indexed again the next time it is opened: it showed only its
+  newest 200 until Hylki was restarted.
+
+- **Changed: Trash and Junk have no unread count in the sidebar.** Mail
+  there is on its way out, so, like Sent, they wear no chip, in an account's
+  folders, Favorites or the unified Trash and Junk rows.
+  **Settings → Sidebar → Show unread counts on Trash and Junk** brings the
+  chips back. See
+  [Unread counts on Trash and Junk](docs/DOCUMENTATION.md#unread-counts-on-trash-and-junk).
+
+- **Changed: Empty Trash in Every Account lists the accounts in two
+  columns**, each account on the left and its count on the right, where they
+  were one centered line each with the count run on after the name. The
+  Empty Trash and Empty Junk questions put "This cannot be undone." on a line
+  of its own, and a dialog heading that fits on one line no longer sits in
+  the room of two.
+
+- **Fix: an account rail item named itself after a dialog closed.** Cancel
+  on the Empty Trash question could leave the hover label of the last
+  account in the rail showing until the next click. The label now shows only
+  when the pointer moves over an item, not when GTK reports an enter it
+  makes up itself as a dialog lets go of the pointer.
+
+- **New: an event's own color** (#756, requested by rsx-xp). The event
+  editor has a Color row under Calendar: the calendar's color by default, a
+  palette color or any color, saved as the event's `COLOR`. Google,
+  Microsoft 365 and Exchange drop the color when the event is saved, so there
+  the row is greyed out and says which provider does not support it.
+  iCloud, Nextcloud and Fastmail keep it.
+
+- **New: past events are dimmed** (#760, requested by rsx-xp). Events that
+  have ended are drawn faded, as declined meetings are, in the day, week and
+  month views and the agenda. **Settings → Calendars → Appearance → Dim past
+  events**, on by default, turns it off.
+
+- **Fix: an event's popover selected its title** (#761). Clicking an event
+  showed its title highlighted as if it could be edited, and typing did
+  nothing. The popover now gives the focus to Edit.
+
+- **Fix: the week view's hours jumped between weeks.** A week with more
+  all-day rows than the one before made the strip above the hours taller and
+  pushed the hours down the screen. The view now keeps the hours where they
+  were.
+
+- **Fix: the month view's day popover squeezed its titles** (#762). The
+  popover stayed 320 pixels wide with a wide time column, which left each
+  title a few letters a line. It now grows to fit its titles, up to a width
+  where long ones wrap.
+
+- **New: Hylki as the desktop's calendar application** (#767, requested by
+  frenchy82). A second, hidden launcher (`co.hyprlab.Hylki.Calendar.desktop`,
+  `hylki --calendar %U`) registers `text/calendar`, so GNOME Settings offers
+  Hylki under Default Apps → Calendar. The calendar in GNOME Shell's clock
+  menu then opens Hylki on its calendar: the Shell starts the calendar
+  application with no arguments, which the main launcher would answer with
+  the mail. An `.ics` file opened with Hylki, or any file that starts with
+  `BEGIN:VCALENDAR`, goes to the calendar's Import Events question instead
+  of a new message's attachments, waiting for the calendars to be listed when
+  it starts the app.
+
+- **Fix: `hylki --calendar` opened on the mail.** Started that way, or from
+  the launcher's Calendar or Attachments action, Hylki showed the view and
+  then went back to All Inboxes when the sidebar was first filled. The
+  sidebar now starts on the view asked for.
+
+- **Translations:** Brazilian Portuguese (PRs #758 and #768 by Jeferson
+  Araujo): the dialogs for changing or deleting a repeating event, and the
+  calendar's week and working-hours settings. Simplified Chinese (PR #764
+  by lancelee25, and PR #772 by Leo Huo for the OpenPGP prompts) complete,
+  all 2884 strings. German (PR #763 by Samuel Edlmeier) and Spanish (PR #766
+  by Miguel Angel Nieto) updated, with 2868 of 2884 translated.
+
+## 2.0.0 — 2026-12-04
+
+Everything from 1.51.0-beta.1 to 2.0.0-beta.5. A major release because the
+account rail becomes the sidebar's layout on every install, existing ones
+included; Classic layout goes back to the old one. Also a calendar beside the
+mail with CalDAV accounts, a one-pane layout for phones, verification codes
+with Copy Code, mbox files, plain text in the reader, conversation rows that
+name everyone who wrote, and the Danish translation.
+
 - **New: the account rail.** The sidebar's layout is now a strip of
   account circles down the left of the sidebar, under an Inboxes button
   ringed in its accounts' colors, which turns and glows under the
@@ -222,6 +403,24 @@
   Show all senders**, on by default, switched off, goes back to the last
   sender alone. See
   [Message list layout](docs/DOCUMENTATION.md#message-list-layout).
+
+- **Fixed: marking thousands of messages read froze the window.** Mark
+  as Read on a folder, or read and star changes on a selection of 100
+  messages or more, now change the list, the counts and the reader at
+  once, and go to the server in chunks of 500 (20 on Microsoft 365), two
+  at a time per account, so opening a message or another folder waits
+  for one chunk at most. The refresh button spins and the status bar
+  counts, as in "Marking messages as read: 5500 of 20000…", until the
+  last is stored. A chunk the server refuses stops the rest, says how
+  many messages were left unchanged, and the folder shows what the
+  server holds. Each chunk is one silent IMAP STORE and one cache
+  transaction; a whole-folder Mark as Read no longer has the server
+  answer for every message.
+
+- **Fixed: Ctrl+A selected only part of a long list.** It took only the
+  rows put on screen so far, 5,948 of an Archive of 20,867 unread
+  filtered to Unread. Ctrl+A and the * keys now select through to the end
+  of the list.
 
 - **Fixed: Reply to a message you sent was addressed to you** (#749,
   reported by martin-ribot). It now goes to the message's To recipients,
@@ -482,9 +681,9 @@
   the phone layout** (#715). Where the panes have no room for it, the panel
   now floats over them and a click beside it puts it away.
 
-- **Translations:** German (PRs #731 and #745 by Samuel Edlmeier), 2821
-  of 2822 strings translated. French (PRs #740 and #743 by frenchy82), 2817 of
-  2822 strings translated.
+- **Translations:** Danish (PR #753 by Anders), new. German (PRs #731,
+  #745 and #755 by Samuel Edlmeier) and French (PRs #740, #743 and #754 by
+  frenchy82) updated. Each has 2848 of 2854 strings translated.
 
 ## 1.50.1 — 2026-11-27
 

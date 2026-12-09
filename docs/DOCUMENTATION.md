@@ -324,6 +324,14 @@ Layout → Classic Layout**, <kbd>Ctrl+Shift+L</kbd>, or **Settings → Sidebar 
 Classic layout** goes back to the sidebar from before it, with the accounts
 in the sidebar and no strip; it is off by default.
 
+Dragging the right edge of the sidebar beside the panes makes it wider, for
+long folder, calendar or address book names, in either layout. It goes no
+narrower than its usual width, and a double click on the edge puts that back;
+the width is kept across restarts. The sidebar that slides out over the panes
+from the rail has the same width, and in the phone layout the usual one; it
+has no edge to drag. A widened sidebar folds to its rail at a wider window,
+where it would leave the list and the reader less than their room.
+
 ### Favorites
 
 Right-click any folder in the sidebar and choose **Add to Favorites** to list
@@ -1138,6 +1146,12 @@ files in `~/.local/share/hylki/calendars/`. The switch at the top of
 **Settings → Calendars** turns the calendar off altogether: the row, the
 day panel and the reminders go. The launcher's **Calendar** action opens Hylki on it.
 
+To make Hylki the desktop's calendar, choose **Hylki** under **Calendar** in
+GNOME Settings → Apps → Default Apps. The calendar in the clock menu then
+opens Hylki on its calendar, and an `.ics` file opened from Files, a browser
+or another program asks which calendar its events go to, as **Add Calendar →
+Import Events…** does.
+
 The **day panel** shows one day's hours down the right of the window,
 beside the mail, Contacts or the attachments, with what is coming up in the
 week after it underneath. The calendar button at the right of the reader's
@@ -1185,12 +1199,18 @@ hours taller or shorter. A change to a repeating event asks whether it is
 for that event only, that one and the ones after it, or all of them. A
 deleted event can be put back with **Undo** in the notice that follows.
 
-The editor has the title, place, calendar, start and end, **Repeat** (every
+The editor has the title, place, calendar, its color, start and end, **Repeat** (every
 day, weekday, week, two weeks, month or year, or **Custom…** for every so
 many days, weeks, months or years, on chosen weekdays, or on the first or
 last Tuesday of the month), how a repeat ends, two alerts, whether the time
 shows as busy or free, the status, **Private**, the people invited, a link
 and notes. Moving an event to another calendar moves its whole series.
+An event's **Color** is its calendar's until another is picked: one of the
+palette's, or any color from the last disc. It is kept in the event (the
+iCalendar `COLOR` property), where Evolution and other apps that read it
+show it too. iCloud, Nextcloud and Fastmail keep it; Google, Microsoft 365
+and Exchange drop it, so on their calendars the row is greyed out and says
+so.
 People added under **Invitees** get an invitation by mail when it is saved,
 from the account whose address is the organizer's, and a notice when it is
 cancelled. Their answers update the event when they come back to the
@@ -1204,9 +1224,9 @@ new events go to, and **Accept** or **Maybe** adds it with your answer on
 it. **Create Event…** in a message's menu writes to the same calendars.
 
 **Settings → Calendars** sets the first day of the week, whether Week shows
-seven days or five, week numbers, the working hours (shaded outside them),
-a new event's length, alert and calendar, and whether declined meetings
-show. **Show reminders** decides who shows an event's alerts: **Automatic**
+seven days or five, week numbers, whether events that have ended are drawn
+faded, the working hours (shaded outside them), a new event's length, alert
+and calendar, and whether declined meetings show. **Show reminders** decides who shows an event's alerts: **Automatic**
 leaves them to Evolution Data Server's alarm service where it runs, as it
 does on GNOME, and shows them here otherwise; **Always** and **Never** do
 what they say.
@@ -2139,6 +2159,9 @@ signature. There are four ways to get one, none of which need a terminal:
   file.
 - A key someone sends you by any other route can be imported the same way.
 
+Every key in the list shows its whole fingerprint, with the first and the last
+group of four in bold, the parts people usually read out first.
+
 Other people's keys are listed by name. The search field above the list finds
 a key by name, address, key ID or fingerprint, and the menu beside it shows only the trusted keys, the ones not trusted yet, or
 the expired and revoked ones. These keys are left out of the Settings search.
@@ -2149,9 +2172,13 @@ An imported key checks signatures, but until you have vouched for it the
 shield stays amber and says the key is not trusted yet. Compare the key's
 fingerprint with the one its owner gives you in person, on their website or
 over another channel, then click **Trust…** on the key's row (or **Trust this
-key…** in the shield's popover). Hylki signs the key locally with your own,
+key…** in the shield's popover). The dialog shows the fingerprint, and a field
+under it takes the one the owner gave you: paste it there and the dialog says
+whether the two match, ignoring spaces, colons and case. While they differ,
+**Trust** is unavailable. Hylki signs the key locally with your own,
 which is what turns the shield green. Trusting a key you have not checked
-lets an impostor's signature pass as theirs, so do check.
+lets an impostor's signature pass as theirs, so do check. The shield's popover
+also shows the whole fingerprint of the key that signed a message.
 
 Trust covers the addresses the key has when you give it. If a trusted key later
 gains an address, its row offers **Trust…** again and the dialog names the new
@@ -2199,7 +2226,17 @@ under the same *OpenPGP* group. New messages, replies and forwards from that
 account then open with Sign on, and a reopened draft does too. Changing From
 in the composer moves Sign to the new account's setting until you press Sign
 yourself; after that the composer leaves it as you set it. Stored on the
-account as `sign_by_default = true` in `accounts.toml`.
+account as `sign_by_default = true` in `accounts.toml`. When the address has
+more than one key, the one signed with is the account's *Key*.
+
+To encrypt whenever you can, turn on **Encrypt when every recipient has a
+key** in the same group. Once every recipient has a key, in your keyring or
+found through Autocrypt, WKD or keys.openpgp.org, the composer turns Encrypt
+on, and Sign with it; adding a recipient without one turns Encrypt off
+again, and Sign too if it came on with it.
+A key passed on in someone else's mail, or one their recent mail no longer
+carries, does not count. Pressing Encrypt yourself ends this for the
+message. Stored as `encrypt_with_keys = true`.
 
 **Autocrypt, found keys and encrypted drafts**
 
@@ -2241,6 +2278,51 @@ cache holds its text. Opening it again asks for your passphrase if the agent
 needs it, and the message opens with Encrypt on. This works for IMAP, JMAP and
 Microsoft 365 accounts. Without a key of your own for the From address, the
 draft is saved readable, as it was before.
+
+**OpenPGP v6 keys**
+
+GnuPG does not read keys made to the current OpenPGP standard (RFC 9580, "v6
+keys"), which Sequoia-based programs such as `sq` and some mail clients make.
+Hylki reads them itself, with the Sequoia library, and leaves every other key
+to GnuPG:
+
+- A v6 key you import, fetch or receive by Autocrypt goes into the shared
+  certificate store that `sq` and `gpg-sq` use (`~/.local/share/pgp.cert.d`,
+  or `$PGP_CERT_D`), not into `~/.gnupg`. Keys Hylki finds by itself go into a
+  store beside its own keyring of found keys. The keys are listed under
+  *Settings → OpenPGP* with the others.
+- Signatures made with a v6 key are checked, in signed mail, in clear-signed
+  text and inside encrypted mail.
+- Mail to someone with a v6 key is signed by gpg as usual and encrypted by
+  Hylki, to their key and yours, so your Sent copy still opens with GnuPG.
+- **Trust…** on a v6 key records the check in Hylki's data folder
+  (`checked-keys.toml`), since gpg cannot sign a key it cannot read. As with
+  other keys, the check covers the addresses the key has at the time.
+
+Your own v6 keys are used from Sequoia's key store, the soft keys that
+`sq key import` and `sq key generate` keep in
+`~/.local/share/sequoia/keystore/softkeys` (or under `$SEQUOIA_HOME`):
+
+- They are listed under *Settings → OpenPGP* with your GnuPG keys, marked
+  "in Sequoia's key store", and can be chosen for an account like any other.
+- They sign what you send and open mail encrypted to them. Hylki asks the key
+  store to do it and keeps no copy of the secret key.
+- A key with a password asks for it through gpg-agent, in the same pinentry
+  dialog as your GnuPG keys, and the agent remembers it for as long as it
+  remembers theirs.
+- Importing a v6 secret key in Hylki puts its secret half in the key store,
+  where `sq` finds it too. Deleting the key under *Settings → OpenPGP* takes
+  it out of the key store.
+
+Hylki does not create v6 keys: make one with `sq key generate`. GnuPG and the
+programs that use it still do not see v6 keys.
+
+When an address has more than one key of yours, for instance a GnuPG key and
+a v6 key, turning on **Sign** or **Encrypt** in the composer lists them under
+the button, as *OpenPGP Key*. The one marked is the account's choice; picking
+another signs this message with it and encrypts its Sent copy to it. To
+change the key while Sign or Encrypt is on, right-click either button, or
+hold it on a touchscreen. The button's tooltip names the key in use.
 
 **Reading the result**
 
@@ -3031,6 +3113,15 @@ sums. Opened again, each row shows its own count. With **Highlight only new
 unread mail** on, the sum is in the accent color while any folder in it has
 new mail.
 
+### Unread counts on Trash and Junk
+
+Trash and Junk wear no unread count in the sidebar, as Sent wears none: mail
+there is on its way out. That holds for an account's own rows, Favorites and
+the unified Trash and Junk rows. **Settings → Sidebar → Show unread counts on
+Trash and Junk** gives them their chips back. It is off by default, and
+stored as `trash_junk_unread` in `privacy.toml`. Neither folder ever counts
+toward the tray icon, the app icon or a folded row, whatever the setting.
+
 ### Message totals
 
 **Settings → Sidebar → Show message totals** puts how many messages each
@@ -3349,10 +3440,58 @@ subject and the recipients. The file is cut back to its newest half when
 it passes 512 KB. **Export log** includes its last 30 days, without
 subjects and with addresses shortened to their domain.
 
+### Updates
+
+The Flatpak, the AppImage and the RPM and DEB packages from
+hylki.hyprlab.co say when a newer version is out with a button: in the account rail, above
+Settings; in the classic sidebar, a round one at the bottom right (an icon
+row once the sidebar is collapsed). No dialog opens by itself. The button
+opens a dialog with
+**Update**, **Later** (the button stays) or **Skip This Version** (the
+button goes until a newer version; **Check for Updates…** still offers that
+one). **Release Notes** opens the version's release page. A build from
+source, or a distribution's own package, never looks.
+
+- **Flatpak:** the Flatpak portal watches the installed app and looks at
+  the repository every 30 minutes. **Update** installs the newer build, and
+  **Restart Now** starts it. The first time, the desktop asks whether Hylki
+  may update itself; the answer is kept under the app's permissions in
+  GNOME Settings. When GNOME
+  Software has already installed it in the background, the dialog only
+  offers the restart. An update that needs a new permission cannot be
+  installed this way, and the dialog says to use Software or
+  `flatpak update` instead. The portal reports builds, not version numbers,
+  so the dialog names none.
+- **AppImage:** once a day, Hylki reads the header of its channel's
+  `.zsync` file, the same file AppImageUpdate reads, and compares the
+  newest AppImage's SHA-1 with its own. **Update** downloads the new
+  AppImage next to the old one as a hidden `.update` file, checks its length
+  and SHA-1, and renames it over the old file, which needs write access to
+  its folder. **Restart Now** starts it.
+- **RPM and DEB:** once a day, Hylki reads the package index of each
+  repository that dnf or apt has turned on (`/etc/yum.repos.d/hylki*.repo`,
+  `/etc/apt/sources.list.d/hylki*.sources`), so a beta repository that is
+  on counts too. Installing needs the administrator, so the dialog gives the
+  command to run (`sudo dnf upgrade --refresh hylki`, or
+  `sudo apt update && sudo apt install --only-upgrade hylki`) with
+  **Copy Command**. GNOME Software installs it as well.
+
+The burger menu shows **Check for Updates…** (except in the Flatpak,
+where the portal reports updates on its own), and **Update Available…**,
+**Updating…** or **Restart to Update…** while an update is pending. The
+download's dialog can be hidden, and the button brings it back; when an
+update has installed, the button says **Restart to Update**.
+**Restart Now** stays unavailable while a message is being written.
+**Settings → System → Check for updates** turns the daily check and the
+button off; **Check for Updates…** still works. Stored as `update-checks`
+in `~/.config/hylki/`, and a skipped version as `update-skipped`.
+
 ## Privacy
 
 Hylki collects no telemetry and sends no analytics. Remote content in messages is
-blocked by default to defeat tracking pixels. Passwords and OAuth refresh tokens
+blocked by default to defeat tracking pixels. The only request Hylki makes
+of its own server is the daily update check (see [Updates](#updates)), which
+sends nothing but the request itself and can be turned off. Passwords and OAuth refresh tokens
 live in the system keyring (secret-service), never in plain files.
 
 **Where things live.** Settings are TOML files in `~/.config/hylki/`

@@ -23,6 +23,7 @@ mod merge_fields;
 mod messages;
 mod model;
 mod pgp_check;
+mod pgp_key_choice;
 mod send;
 mod send_menu;
 mod setup;
@@ -42,7 +43,7 @@ mod types;
 use cloud::not_signed_in;
 pub(crate) use format::forget_zoom;
 use format::{markdown_body, session_zoom, theme_switch, zoom_chip, SHOWCASE_PLAIN_LOG};
-use host::{fold_on_first_map, pgp_tooltip, set_toggle_icon, size_for_host, COMPOSE_MIN_WIDTH};
+use host::{fold_on_first_map, set_toggle_icon, size_for_host, COMPOSE_MIN_WIDTH};
 pub(crate) use keys::composer_key;
 pub(crate) use messages::{ComposeInput, ComposeOutput};
 pub(crate) use model::Compose;
@@ -193,7 +194,7 @@ impl Component for Compose {
                             set_icon_name: "channel-secure-symbolic",
                             add_css_class: "pgp-toggle",
                             #[watch]
-                            set_tooltip_text: Some(&pgp_tooltip(&i18n("Encrypt with OpenPGP to every recipient’s key"), model.encrypt)),
+                            set_tooltip_text: Some(&model.pgp_button_tooltip(&i18n("Encrypt with OpenPGP to every recipient’s key"), model.encrypt)),
                             #[watch]
                             set_visible: crate::mail::pgp::available() && !model.narrow,
                             connect_toggled[sender] => move |b| {
@@ -205,7 +206,7 @@ impl Component for Compose {
                             set_icon_name: "security-high-symbolic",
                             add_css_class: "pgp-toggle",
                             #[watch]
-                            set_tooltip_text: Some(&pgp_tooltip(&i18n("Sign with your OpenPGP key"), model.sign)),
+                            set_tooltip_text: Some(&model.pgp_button_tooltip(&i18n("Sign with your OpenPGP key"), model.sign)),
                             #[watch]
                             set_visible: crate::mail::pgp::available() && !model.narrow,
                             connect_toggled[sender] => move |b| {
@@ -588,6 +589,7 @@ impl Component for Compose {
             sign_expected: None,
             encrypt_touched: false,
             encrypt_expected: None,
+            auto_encrypt: None,
             reply_to_encrypted: prefill_encrypt,
             key_statuses: Default::default(),
             key_generation: 0,
@@ -615,6 +617,9 @@ impl Component for Compose {
             smime: false,
             smime_touched: false,
             smime_check: send_menu::smime_check(&sender),
+            pgp_key_choice: None,
+            own_keys: Vec::new(),
+            pgp_keys_generation: 0,
             importance,
             pgp_checking: false,
             pgp_cleared: None,
@@ -655,6 +660,8 @@ impl Component for Compose {
             widgets.sign_btn.set_active(true);
         }
         model.follow_account_smime(&widgets);
+        model.load_own_keys(&widgets, &sender);
+        pgp_key_choice::key_menu_on_right_click(&widgets, &sender);
         widgets.editor_holder.append(&model.editor.widget);
         if prefill.assistant {
             let banner = assistant::banner(&prefill, &model.own_domains);
@@ -866,8 +873,21 @@ impl Component for Compose {
 
                 ComposeInput::AccountChanged => {
                     self.on_account_changed(widgets);
+                    self.load_own_keys(widgets, &sender);
                     // Another From may have another key and preference.
                     sender.input(ComposeInput::RecipientsChanged);
+                }
+
+                ComposeInput::OwnKeys {
+                    generation,
+                    keys,
+                    account_key,
+                } => self.on_own_keys(generation, keys, account_key),
+
+                ComposeInput::ChoosePgpKey(fpr) => self.on_choose_pgp_key(fpr),
+
+                ComposeInput::PgpKeyMenu { encrypt } => {
+                    self.show_key_menu(encrypt, widgets, &sender)
                 }
 
                 ComposeInput::InsertSignature(place) => self.on_insert_signature(place, widgets),
@@ -919,7 +939,7 @@ impl Component for Compose {
                     self.completion.popdown();
                 }
 
-                ComposeInput::ToggleSign(on) => self.on_toggle_sign(on, widgets),
+                ComposeInput::ToggleSign(on) => self.on_toggle_sign(on, widgets, &sender),
 
                 ComposeInput::FormatMenu => self.on_format_menu(&sender),
 
@@ -965,7 +985,7 @@ impl Component for Compose {
                     };
                     self.editor.show_preview(Some(&html));
                 }
-                ComposeInput::ToggleEncrypt(on) => self.on_toggle_encrypt(on, widgets),
+                ComposeInput::ToggleEncrypt(on) => self.on_toggle_encrypt(on, widgets, &sender),
                 ComposeInput::RecipientsChanged => self.on_recipients_changed(widgets, &sender),
                 ComposeInput::LookUpKeys(generation) => {
                     self.on_look_up_keys(generation, widgets, &sender)

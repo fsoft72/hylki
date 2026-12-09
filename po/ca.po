@@ -830,9 +830,12 @@ msgid "Empty"
 msgstr "Buida"
 
 #, fuzzy
-msgid "{count} message will be erased from the server. This cannot be undone."
+msgid ""
+"{count} message will be erased from the server.\n"
+"This cannot be undone."
 msgid_plural ""
-"{count} messages will be erased from the server. This cannot be undone."
+"{count} messages will be erased from the server.\n"
+"This cannot be undone."
 msgstr[0] ""
 "Tots els missatges que conté s'esborraran del servidor. Això no es pot "
 "desfer."
@@ -841,10 +844,11 @@ msgstr[1] ""
 "desfer."
 
 msgid ""
-"Every message in it will be erased from the server. This cannot be undone."
+"Every message in it will be erased from the server.\n"
+"This cannot be undone."
 msgstr ""
-"Tots els missatges que conté s'esborraran del servidor. Això no es pot "
-"desfer."
+"Tots els missatges que conté s'esborraran del servidor.\n"
+"Això no es pot desfer."
 
 msgid "Empty Trash in Every Account?"
 msgstr "Vols buidar la paperera de tots els comptes?"
@@ -853,16 +857,17 @@ msgid "Empty Junk in Every Account?"
 msgstr "Vols buidar la brossa de tots els comptes?"
 
 msgid ""
-"Every message in them will be erased from the server. This cannot be undone."
+"Every message in them will be erased from the server.\n"
+"This cannot be undone."
 msgstr ""
-"Tots els missatges que contenen s'esborraran del servidor. Això no es pot "
-"desfer."
+"Tots els missatges que contenen s'esborraran del servidor.\n"
+"Això no es pot desfer."
 
 #, fuzzy
-msgid "{account}: {count} message"
-msgid_plural "{account}: {count} messages"
-msgstr[0] "Cerca al missatge"
-msgstr[1] "Cerca al missatge"
+msgid "{count} message"
+msgid_plural "{count} messages"
+msgstr[0] "{n} missatge"
+msgstr[1] "{n} missatges"
 
 msgid ""
 "The forward of filter {rule} was refused. The message stays where it is and "
@@ -1974,12 +1979,82 @@ msgid "Snooze until"
 msgstr ""
 
 #, fuzzy
+msgid "Marking one message as read…"
+msgid_plural "Marking messages as read: {done} of {n}…"
+msgstr[0] "S'ha arxivat {n} missatge"
+msgstr[1] "S'han arxivat {n} missatges"
+
+#, fuzzy
+msgid "Marking one message as unread…"
+msgid_plural "Marking messages as unread: {done} of {n}…"
+msgstr[0] "S'ha arxivat {n} missatge"
+msgstr[1] "S'han arxivat {n} missatges"
+
+#, fuzzy
+msgid "Starring one message…"
+msgid_plural "Starring messages: {done} of {n}…"
+msgstr[0] "S'està enviant el missatge…"
+msgstr[1] "S'està enviant el missatge…"
+
+#, fuzzy
+msgid "Removing the star from one message…"
+msgid_plural "Removing the star from messages: {done} of {n}…"
+msgstr[0] "Crea un filtre a partir del missatge…"
+msgstr[1] "Crea un filtre a partir del missatge…"
+
+#, fuzzy
+msgid "Moving one message to {folder}…"
+msgid_plural "Moving messages to {folder}: {done} of {n}…"
+msgstr[0] "S'està movent un missatge a {account}…"
+msgstr[1] "S'estan movent {n} missatges a {account}…"
+
+#, fuzzy
+msgid "Erasing one message…"
+msgid_plural "Erasing messages: {done} of {n}…"
+msgstr[0] "S'està enviant el missatge…"
+msgstr[1] "S'està enviant el missatge…"
+
+#, fuzzy
+msgid "Adding the tag {tag} to one message…"
+msgid_plural "Adding the tag {tag} to messages: {done} of {n}…"
+msgstr[0] "Crea un filtre a partir del missatge…"
+msgstr[1] "Crea un filtre a partir del missatge…"
+
+#, fuzzy
+msgid "Removing the tag {tag} from one message…"
+msgid_plural "Removing the tag {tag} from messages: {done} of {n}…"
+msgstr[0] "Crea un filtre a partir del missatge…"
+msgstr[1] "Crea un filtre a partir del missatge…"
+
+#, fuzzy
+msgid "One message could not be changed on the server."
+msgid_plural "{n} messages could not be changed on the server."
+msgstr[0] "No s'ha pogut moure un missatge a {account}: {error}"
+msgstr[1] "No s'han pogut moure {n} missatges a {account}: {error}"
+
+#, fuzzy
+msgid "One message could not be moved on the server."
+msgid_plural "{n} messages could not be moved on the server."
+msgstr[0] "No s'ha pogut moure un missatge a {account}: {error}"
+msgstr[1] "No s'han pogut moure {n} missatges a {account}: {error}"
+
+#, fuzzy
+msgid "One message could not be erased on the server."
+msgid_plural "{n} messages could not be erased on the server."
+msgstr[0] "No s'ha pogut moure un missatge a {account}: {error}"
+msgstr[1] "No s'han pogut moure {n} missatges a {account}: {error}"
+
+#, fuzzy
 msgid "Could not add the event: {e}"
 msgstr "No s'ha pogut desar el missatge: {e}"
 
 #, fuzzy
 msgid "Could not add the task: {e}"
 msgstr "No s'ha pogut canviar la destacat: {e}"
+
+#, fuzzy
+msgid "the connection to the server was restarted"
+msgstr "No s'ha pogut connectar al servidor."
 
 #, fuzzy
 msgid "One message could not be copied to {account}: {error}"
@@ -2125,6 +2200,92 @@ msgstr "T'has donat de baixa de {name}."
 
 msgid "The list’s unsubscribe page is open in your browser."
 msgstr "La pàgina de baixa de la llista s'ha obert al navegador."
+
+msgid "Hylki {new} is available. You have {old}."
+msgstr ""
+
+msgid "A newer version of Hylki is available."
+msgstr ""
+
+msgid "Install it with Software, or in a terminal:"
+msgstr ""
+
+#, fuzzy
+msgid "Update Available"
+msgstr "No hi ha cap carpeta {v1} disponible"
+
+msgid "Skip This Version"
+msgstr ""
+
+#, fuzzy
+msgid "Copy Command"
+msgstr "Copia l'adreça de l'enllaç"
+
+msgid "Update"
+msgstr "Actualitza"
+
+#, fuzzy
+msgid "Updating Hylki"
+msgstr "S'està reiniciant l'Hylki"
+
+msgid "Hide"
+msgstr ""
+
+msgid "Hylki {new} is installed. Restart to use it."
+msgstr ""
+
+msgid "A newer version of Hylki is installed. Restart to use it."
+msgstr ""
+
+#, fuzzy
+msgid "Close the messages you are writing first."
+msgstr "Envia el missatge que estàs escrivint"
+
+#, fuzzy
+msgid "Restart to Update"
+msgstr "Reinicia ara"
+
+msgid "Hylki Is Up to Date"
+msgstr ""
+
+#, fuzzy
+msgid "Version {version} is the newest."
+msgstr "Hylki, en aquest ordinador"
+
+msgid "OK"
+msgstr "D'acord"
+
+#, fuzzy
+msgid ""
+"Could not restart automatically. Quit and open Hylki again to use the new "
+"version."
+msgstr ""
+"No s'ha pogut reiniciar automàticament — surt i torna a obrir l'Hylki per "
+"acabar de canviar la icona."
+
+msgid "Update Available…"
+msgstr ""
+
+#, fuzzy
+msgid "Updating…"
+msgstr "S'està pujant…"
+
+msgid "Restart to Update…"
+msgstr ""
+
+msgid "Check for Updates…"
+msgstr ""
+
+#, fuzzy
+msgid "Could Not Check for Updates"
+msgstr "Introdueix la contrasenya."
+
+msgid "Software, or flatpak update in a terminal, can install it instead."
+msgstr ""
+
+#, fuzzy
+msgid "Could Not Update"
+msgstr "No s'ha pogut pujar {name}"
 
 msgid "No message with the ID {id} was found"
 msgstr "No s'ha trobat cap missatge amb l'ID {id}"
@@ -2392,6 +2553,9 @@ msgstr "De confiança"
 msgid "Your own key"
 msgstr "La teva pròpia clau"
 
+msgid "{uid} ({id}, Sequoia)"
+msgstr ""
+
 msgid "No key was found in that file."
 msgstr "No s'ha trobat cap clau en aquest fitxer."
 
@@ -2441,6 +2605,52 @@ msgstr "Signat amb la clau {id}."
 
 msgid "Import the sender’s public key to verify it."
 msgstr "Importa la clau pública del remitent per verificar-ho."
+
+#, fuzzy
+msgid "No key of yours in Sequoia’s key store opened the message."
+msgstr "La clau del remitent s'ha importat del missatge."
+
+msgid "no OpenPGP key for {addr}"
+msgstr "no hi ha cap clau OpenPGP per a {addr}"
+
+msgid "Key {id} cannot encrypt."
+msgstr ""
+
+#, fuzzy
+msgid "There is no home directory."
+msgstr "No hi ha text per traduir."
+
+msgid "Sequoia’s key store has no signing key for this key."
+msgstr ""
+
+msgid ""
+"Enter the password of your OpenPGP key in Sequoia’s key store:\n"
+"{uid}\n"
+"{fingerprint}"
+msgstr ""
+
+msgid "Wrong password. Try again."
+msgstr ""
+
+#, fuzzy
+msgid "The key could not be unlocked: the password was wrong."
+msgstr "No s'ha pogut contactar amb el servei: {e}"
+
+#, fuzzy
+msgid "Password:"
+msgstr "Contrasenya"
+
+#, fuzzy
+msgid "Cancelled."
+msgstr "Cancel·lat"
+
+#, fuzzy
+msgid "gpg-agent did not answer."
+msgstr "{name} no ha respost: {error}"
+
+#, fuzzy
+msgid "That key is not in your keyring."
+msgstr "Aquesta clau ja no és al teu anell de claus."
 
 msgid "Labeled"
 msgstr "Etiquetat"
@@ -3371,9 +3581,6 @@ msgstr "No hi ha etiquetes noves"
 
 msgid "Every tag in your mailboxes is already set up here."
 msgstr "Totes les etiquetes de les teves bústies ja estan configurades aquí."
-
-msgid "OK"
-msgstr "D'acord"
 
 msgid "Tags Found"
 msgstr "S'han trobat etiquetes"
@@ -4327,6 +4534,13 @@ msgstr ""
 msgid "fifth"
 msgstr ""
 
+#, fuzzy
+msgid "Calendar color"
+msgstr "Afegeix al calendari"
+
+msgid "Not supported by {provider}"
+msgstr ""
+
 msgid "all-day"
 msgstr ""
 
@@ -4405,10 +4619,23 @@ msgstr "No s'ha pogut traduir: {why}"
 msgid "Calendar files"
 msgstr "Afegeix al calendari"
 
-#. Which calendar the events go to.
 #, fuzzy
 msgid "Import Events"
 msgstr "Importa una signatura"
+
+#, fuzzy
+msgid "Unsubscribe from {name}?"
+msgstr "Vols donar-te de baixa de {name}?"
+
+msgid "Its events go from here. The published calendar is not changed."
+msgstr ""
+
+#, fuzzy
+msgid "Delete {name}?"
+msgstr "Vols suprimir «{name}»?"
+
+msgid "The calendar and every event in it are deleted from this computer."
+msgstr ""
 
 #, fuzzy
 msgid "Could not read the file: {e}"
@@ -4425,20 +4652,6 @@ msgstr[1] ""
 
 msgid "Could not import: {e}"
 msgstr "No s'ha pogut importar: {e}"
-
-#, fuzzy
-msgid "Unsubscribe from {name}?"
-msgstr "Vols donar-te de baixa de {name}?"
-
-msgid "Its events go from here. The published calendar is not changed."
-msgstr ""
-
-#, fuzzy
-msgid "Delete {name}?"
-msgstr "Vols suprimir «{name}»?"
-
-msgid "The calendar and every event in it are deleted from this computer."
-msgstr ""
 
 #, fuzzy
 msgid "Previous Day"
@@ -4715,6 +4928,13 @@ msgstr[1] "fa {n} minuts"
 
 msgid "Off removes it from the sidebar and stops its reminders."
 msgstr ""
+
+msgid "Appearance"
+msgstr "Aparença"
+
+#, fuzzy
+msgid "Dim past events"
+msgstr "Importa una signatura"
 
 msgid "First day of the week"
 msgstr ""
@@ -5382,6 +5602,10 @@ msgid ""
 "To check a key, compare its fingerprint with its owner and trust it under "
 "Settings → OpenPGP. Send Anyway does not ask about these keys again."
 msgstr ""
+
+#, fuzzy
+msgid "OpenPGP Key"
+msgstr "Claus OpenPGP"
 
 msgid "Send later"
 msgstr "Envia més tard"
@@ -7092,6 +7316,16 @@ msgstr ""
 msgid "Status bar ({n})"
 msgstr "Barra d'estat ({n})"
 
+msgid "Paste the fingerprint they gave you"
+msgstr ""
+
+#, fuzzy
+msgid "The fingerprints match."
+msgstr "El fitxer no és un fitxer de text"
+
+msgid "The fingerprints do not match. Do not trust this key."
+msgstr ""
+
 #, fuzzy
 msgid "Ask Again"
 msgstr "Torna-ho a provar"
@@ -7119,6 +7353,9 @@ msgstr "signa i xifra"
 
 msgid "signs only: no encryption subkey"
 msgstr "només signa: sense subclau de xifratge"
+
+msgid "in Sequoia’s key store"
+msgstr ""
 
 msgid "{n} more address"
 msgid_plural "{n} more addresses"
@@ -7274,6 +7511,16 @@ msgstr "Exporta la clau pública"
 
 msgid "Delete Your Key?"
 msgstr "Vols suprimir la teva clau?"
+
+#, fuzzy
+msgid ""
+"{uid} will be removed from Sequoia’s key store, secret half included, so sq "
+"loses it too. Mail encrypted to it can never be read again, unless you have "
+"a backup of the key."
+msgstr ""
+"{uid} s'eliminarà, inclosa la meitat secreta. El correu xifrat per a ella no "
+"es podrà tornar a llegir mai, tret que tinguis una còpia de seguretat de la "
+"clau."
 
 msgid ""
 "{uid} will be removed, secret half included. Mail encrypted to it can never "
@@ -7712,9 +7959,6 @@ msgstr "Traducció"
 
 msgid "General"
 msgstr "General"
-
-msgid "Appearance"
-msgstr "Aparença"
 
 #. The sidebar keeps the user's layout and settings; the mode only
 #. folds it, to the account rail's strip or the icon rail.
@@ -8324,6 +8568,10 @@ msgstr "Mostra al missatge"
 
 msgid "Beside each folder's unread count."
 msgstr ""
+
+#, fuzzy
+msgid "Show unread counts on Trash and Junk"
+msgstr "Totes les carpetes (menys la paperera i la brossa)"
 
 msgid "Highlight only new unread mail"
 msgstr "Ressalta només el correu no llegit nou"
@@ -8978,9 +9226,6 @@ msgstr "no és un missatge de l'Outlook"
 msgid "The draft could not be decrypted."
 msgstr "No s'ha pogut obrir el fitxer"
 
-msgid "no OpenPGP key for {addr}"
-msgstr "no hi ha cap clau OpenPGP per a {addr}"
-
 #, fuzzy
 msgid ""
 "no OpenPGP key of your own for {addr}; generate one in Settings → OpenPGP"
@@ -9151,18 +9396,26 @@ msgstr ""
 msgid "Message sent, but saving to Sent failed: {e}"
 msgstr "Missatge enviat, però desar-lo a Enviats ha fallat: {e}"
 
-msgid "Could not update message: {e}"
-msgstr "No s'ha pogut actualitzar el missatge: {e}"
-
-msgid "Could not change the star: {e}"
-msgstr "No s'ha pogut canviar la destacat: {e}"
-
 #, fuzzy
 msgid ""
 "This server does not store tags, so they are kept on this computer only."
 msgstr ""
 "Aquest servidor no emmagatzema etiquetes, així que l'Hylki les conserva "
 "només en aquest ordinador"
+
+#, fuzzy
+msgid "Could not tag messages: {e}"
+msgstr "No s'ha pogut etiquetar el missatge: {e}"
+
+msgid "Could not update message: {e}"
+msgstr "No s'ha pogut actualitzar el missatge: {e}"
+
+#, fuzzy
+msgid "Could not update messages: {e}"
+msgstr "No s'ha pogut actualitzar el missatge: {e}"
+
+msgid "Could not change the star: {e}"
+msgstr "No s'ha pogut canviar la destacat: {e}"
 
 msgid "Could not tag message: {e}"
 msgstr "No s'ha pogut etiquetar el missatge: {e}"
@@ -9436,6 +9689,10 @@ msgstr "Automàtic utilitza la clau l'adreça de la qual coincideix."
 
 msgid "Sign messages by default"
 msgstr "Signa els missatges per defecte"
+
+#, fuzzy
+msgid "Encrypt when every recipient has a key"
+msgstr "Xifra amb OpenPGP amb la clau de cada destinatari"
 
 msgid "Hide the subject of encrypted mail"
 msgstr "Amaga l'assumpte del correu xifrat"
@@ -10293,6 +10550,13 @@ msgstr "Mode de consola"
 msgid "Shows a console in the status bar."
 msgstr "Mostra una consola a la barra d'estat."
 
+#, fuzzy
+msgid "Check for updates"
+msgstr "Comprova si hi ha correu nou"
+
+msgid "Asks the server this copy was installed from, once a day."
+msgstr ""
+
 msgid "For bug reports. Addresses are cut to their domain for privacy."
 msgstr ""
 "Per a informes d'error. Les adreces es retallen al seu domini per privacitat."
@@ -10354,9 +10618,6 @@ msgstr "Enllaços"
 
 msgid "Open links in"
 msgstr "Obre els enllaços a"
-
-msgid "Update"
-msgstr "Actualitza"
 
 msgid "Install"
 msgstr "Instal·la"
@@ -10524,6 +10785,12 @@ msgstr "La bústia d'entrada unificada en mode clar"
 
 msgid "Hyprlab"
 msgstr "Hyprlab"
+
+#, fuzzy
+#~ msgid "{account}: {count} message"
+#~ msgid_plural "{account}: {count} messages"
+#~ msgstr[0] "Cerca al missatge"
+#~ msgstr[1] "Cerca al missatge"
 
 #, fuzzy
 #~ msgid ""

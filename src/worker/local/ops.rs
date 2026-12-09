@@ -5,7 +5,7 @@
 use super::LocalWorker;
 use crate::i18n::i18n_f;
 use crate::worker::strip::{cache_rewritten, note_date, strip_refused, without_attachment};
-use crate::worker::{summary_from_raw, WorkerEvent};
+use crate::worker::{summary_from_raw, MailFlag, WorkerEvent};
 
 impl<E: Fn(WorkerEvent)> LocalWorker<E> {
     /// Change a message's flags on disk, saying so when the file is gone.
@@ -38,6 +38,30 @@ impl<E: Fn(WorkerEvent)> LocalWorker<E> {
         }
     }
 
+    /// A chunk of a sweeping read or star change: each file renamed, the
+    /// cache in one transaction for the ones that were.
+    pub(super) fn on_set_flags(&mut self, path: String, uids: Vec<u32>, flag: MailFlag, on: bool) {
+        let letter = match flag {
+            MailFlag::Seen => "S",
+            MailFlag::Flagged => "F",
+        };
+        let (add, remove) = if on { (letter, "") } else { ("", letter) };
+        let done: Vec<u32> = uids
+            .iter()
+            .copied()
+            .filter(|&uid| self.flags(&path, uid, add, remove))
+            .collect();
+        if let Some(c) = self.cache.as_ref() {
+            c.set_flag_many(self.account_id, &path, &done, flag, on);
+        }
+        (self.emit)(WorkerEvent::FlagsSettled {
+            path,
+            uids,
+            flag,
+            ok: true,
+        });
+    }
+
     /// Put a tag on a message or take it off. A folder that has given all
     /// 26 of Maildir's letters keeps a new tag in the cache only.
     pub(super) fn on_set_keyword(
@@ -48,20 +72,45 @@ impl<E: Fn(WorkerEvent)> LocalWorker<E> {
         keyword: String,
         add: bool,
     ) {
+        self.store_keyword(&path, uid, &message_id, &keyword, add);
+        (self.emit)(WorkerEvent::TagSettled { path, uid, keyword });
+    }
+
+    /// [`on_set_keyword`](Self::on_set_keyword) for a chunk of a sweep, with
+    /// one answer.
+    pub(super) fn on_set_keyword_many(
+        &mut self,
+        path: String,
+        uids: Vec<u32>,
+        message_ids: Vec<String>,
+        keyword: String,
+        add: bool,
+    ) {
+        for (uid, mid) in uids.iter().zip(&message_ids) {
+            self.store_keyword(&path, *uid, mid, &keyword, add);
+        }
+        (self.emit)(WorkerEvent::TagsSettled {
+            path,
+            uids,
+            keyword,
+            ok: true,
+        });
+    }
+
+    fn store_keyword(&mut self, path: &str, uid: u32, message_id: &str, keyword: &str, add: bool) {
         let account_id = self.account_id;
-        let stored = self.store.set_keyword(&path, uid, &keyword, add);
+        let stored = self.store.set_keyword(path, uid, keyword, add);
         if let Some(c) = self.cache.as_ref() {
             match stored {
                 Ok(true) => {
-                    c.set_keyword(account_id, &path, uid, &keyword, add);
+                    c.set_keyword(account_id, path, uid, keyword, add);
                 }
                 Ok(false) if !message_id.is_empty() => {
-                    c.set_local_tag(account_id, &message_id, &keyword, add)
+                    c.set_local_tag(account_id, message_id, keyword, add)
                 }
                 _ => tracing::warn!("local mail: could not tag {path}/{uid}"),
             }
         }
-        (self.emit)(WorkerEvent::TagSettled { path, uid, keyword });
     }
 
     pub(super) fn on_mark_all_read(&mut self, folder_id: u32, path: String) {

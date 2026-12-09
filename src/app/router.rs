@@ -78,6 +78,7 @@ impl AppModel {
             | AppMsg::ToggleNotifications
             | AppMsg::StatusBarShown(..)) => self.on_notifications(msg, sender),
             msg @ (AppMsg::ShowCalendar
+            | AppMsg::ImportCalendarFile(..)
             | AppMsg::Calendar(..)
             | AppMsg::ToggleDayPanel
             | AppMsg::DayPanelFloat(..)
@@ -197,6 +198,7 @@ impl AppModel {
             | AppMsg::RowAction { .. }
             | AppMsg::Bulk { .. }
             | AppMsg::BulkComplete
+            | AppMsg::BulkSettled { .. }
             | AppMsg::MarkSpam
             | AppMsg::DeleteThread(..)
             | AppMsg::DeleteThreadConfirmed(..)
@@ -252,6 +254,7 @@ impl AppModel {
             | AppMsg::RunContactImport(..)
             | AppMsg::ContactsImported(..)) => self.on_contacts(msg, sender),
             msg @ AppMsg::OpenAbout => self.on_about(msg, sender),
+            AppMsg::Updates(msg) => self.on_updates(msg, sender),
             msg @ (AppMsg::AllowSender(..)
             | AppMsg::AddSender(..)
             | AppMsg::RemoveSender(..)
@@ -433,8 +436,10 @@ impl AppModel {
             | AppMsg::FolderMadeAt { .. }
             | AppMsg::FolderUnread { .. }
             | AppMsg::SeenSettled { .. }
+            | AppMsg::FlagsSettled { .. }
             | AppMsg::Answered { .. }
             | AppMsg::TagSettled { .. }
+            | AppMsg::TagsSettled { .. }
             | AppMsg::MovesSettled { .. }
             | AppMsg::FolderUnreadByPath { .. }
             | AppMsg::BodyHits { .. }) => self.on_events_folders(msg, sender),
@@ -467,6 +472,7 @@ impl AppModel {
             | PrefOutput::SetRememberRail(..)
             | PrefOutput::SetSeenCounts(..)
             | PrefOutput::SetMessageTotals(..)
+            | PrefOutput::SetTrashJunkUnread(..)
             | PrefOutput::SetComposeButton(..)
             | PrefOutput::SetRailDots(..)
             | PrefOutput::SetRailFold(..)

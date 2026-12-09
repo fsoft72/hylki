@@ -292,6 +292,12 @@ impl<E: Fn(WorkerEvent)> GraphWorker<E> {
                     .await
             }
             MailRequest::SetSeen { path, uid, seen } => self.on_set_seen(path, uid, seen).await,
+            MailRequest::SetFlags {
+                path,
+                uids,
+                flag,
+                on,
+            } => self.on_set_flags(path, uids, flag, on).await,
             MailRequest::SetFlagged { path, uid, flagged } => {
                 self.on_set_flagged(path, uid, flagged).await
             }
@@ -302,6 +308,13 @@ impl<E: Fn(WorkerEvent)> GraphWorker<E> {
                 add,
                 ..
             } => self.on_set_keyword(path, uid, keyword, add).await,
+            MailRequest::SetKeywordMany {
+                path,
+                uids,
+                keyword,
+                add,
+                ..
+            } => self.on_set_keyword_many(path, uids, keyword, add).await,
             MailRequest::MarkAllRead { folder_id, path } => {
                 self.on_mark_all_read(folder_id, path).await
             }

@@ -246,6 +246,23 @@ impl<E: Fn(WorkerEvent)> Pop3Worker<E> {
                     c.set_starred(account_id, &path, uid, flagged);
                 }
             }
+            // No flags on the server: the cache is all there is to change.
+            MailRequest::SetFlags {
+                path,
+                uids,
+                flag,
+                on,
+            } => {
+                if let Some(c) = cache.as_ref() {
+                    c.set_flag_many(account_id, &path, &uids, flag, on);
+                }
+                emit(WorkerEvent::FlagsSettled {
+                    path,
+                    uids,
+                    flag,
+                    ok: true,
+                });
+            }
             // POP3 has no flags at all: every tag is Hylki's own.
             MailRequest::SetKeyword {
                 path,
@@ -261,6 +278,31 @@ impl<E: Fn(WorkerEvent)> Pop3Worker<E> {
                         c.set_local_tag(account_id, &message_id, &keyword, add);
                     }
                 }
+            }
+            MailRequest::SetKeywordMany {
+                path,
+                uids,
+                message_ids,
+                keyword,
+                add,
+            } => {
+                if let Some(c) = cache.as_ref() {
+                    c.in_one_transaction(|c| {
+                        for (uid, mid) in uids.iter().zip(&message_ids) {
+                            if mid.is_empty() {
+                                c.set_keyword(account_id, &path, *uid, &keyword, add);
+                            } else {
+                                c.set_local_tag(account_id, mid, &keyword, add);
+                            }
+                        }
+                    });
+                }
+                emit(WorkerEvent::TagsSettled {
+                    path,
+                    uids,
+                    keyword,
+                    ok: true,
+                });
             }
             MailRequest::MarkAllRead { folder_id, path } => {
                 if let Some(c) = cache.as_ref() {
@@ -294,7 +336,11 @@ impl<E: Fn(WorkerEvent)> Pop3Worker<E> {
                         c.relocate_message(account_id, &path, *uid, &dest, *uid);
                     }
                 }
-                emit(WorkerEvent::BulkComplete);
+                emit(WorkerEvent::BulkSettled {
+                    path,
+                    uids,
+                    ok: true,
+                });
             }
 
             // Erasing for good, from the server and the cache: Shift+Delete,
